@@ -1,0 +1,101 @@
+export const RARITY_TIERS = ["common", "uncommon", "rare", "ultra-rare", "legendary", "mythical"] as const;
+export type RarityTier = (typeof RARITY_TIERS)[number];
+
+export type PokemonStatus =
+  | "common" | "uncommon" | "rare" | "fossil" | "pseudo-legendary"
+  | "special-form" | "ultra-beast" | "legendary" | "mythical" | "special";
+
+export const KINSHIP_STAGES = ["baby", "base", "fase1", "fase2"] as const;
+export type KinshipStage = (typeof KINSHIP_STAGES)[number];
+
+export interface PokemonKinship {
+  /**
+   * Real evolutionary stage of the species (baby/base/fase1/fase2). Independent from `entry.form`:
+   * a Mega Charizard has form "mega" but stage "fase2"; Bellossom has form "base" but stage "fase2".
+   */
+  stage: KinshipStage;
+  /** Sort key: baby 0, base 1, fase1 2, fase2 3; Gigamax = max line stage + 0.4; Mega/Primal = max line stage + 0.5. */
+  rank: number;
+  isMega: boolean;
+  isGigamax: boolean;
+  /** Any non-base form (regional, cosmetic, Mega, Gigamax…). */
+  isAlternativeForm: boolean;
+  /** id of the base-form entry this one sits in parallel with. */
+  parallelTo: string;
+  /**
+   * Highest stage reached by the whole evolutionary line below this species' root, across every branch
+   * (e.g. Applin → "fase2" via Dipplin → Hydrapple, even though Flapple itself ends at "fase1").
+   * It does NOT tell whether this single Pokémon can still evolve.
+   */
+  maxLineStage: KinshipStage;
+}
+
+export interface PokemonEntry {
+  /** Unique slug, equal to the icon file name without extension (e.g. "abomasnow__mega"). */
+  id: string;
+  name: string;
+  /**
+   * Cosmetic/ordinary variant: "base" is the default appearance, opposed to "mega", "gmax", regional
+   * forms ("alola", "hisui", "galar", "paldea") and others. NOT the evolutionary stage: use `kinship.stage`.
+   */
+  form: string;
+  dexNumber: number | null;
+  generation: number | null;
+  file: string;
+  catchRate: number | null;
+  baseStatTotal: number | null;
+  status: PokemonStatus;
+  /** null only for non-Pokémon icons (egg, question mark), which are never drawn. */
+  rarityTier: RarityTier | null;
+  /** 1–100 (0 for non-drawable icons). */
+  rarityScore: number;
+  /** Probability of this single entry in a weighted draw over the whole pool; all entries sum to ~100. */
+  dropRatePercent: number;
+  /** null only for non-Pokémon icons. */
+  kinship: PokemonKinship | null;
+}
+
+export interface PokemonIndex {
+  source: string;
+  tierSharesPercent: Record<RarityTier, number>;
+  entries: PokemonEntry[];
+}
+
+export interface PokemonFilterOptions {
+  generations?: number[];
+  tiers?: RarityTier[];
+  /** Include Mega/Gigamax/regional and other non-base forms. Default true. */
+  includeForms?: boolean;
+  search?: string;
+  /** Filter by stage; "mega" and "gmax" match the special steps. */
+  stages?: (KinshipStage | "mega" | "gmax")[];
+}
+
+export const ITEM_CATEGORIES = ["stone", "held-trade", "special-use", "armor"] as const;
+export type ItemCategory = (typeof ITEM_CATEGORIES)[number];
+
+export interface ItemEntry {
+  /** Discriminator for mixed draws. */
+  kind: "item";
+  /** Slug, equal to the sprite file name without extension (e.g. "sun-stone"). */
+  id: string;
+  name: string;
+  displayNameIt: string;
+  category: ItemCategory;
+  file: string;
+  /** Items only use common…ultra-rare. */
+  rarityTier: RarityTier;
+  /** 1–100. */
+  rarityScore: number;
+  /** Probability of this item in a draw over the whole item catalog; all items sum to 100. */
+  dropRatePercent: number;
+}
+
+export interface ItemEvolution {
+  from: string;
+  item: string;
+  to: string;
+}
+
+export type DrawMode = "pokemon" | "items" | "mixed";
+export type DrawResult = PokemonEntry | ItemEntry;
