@@ -154,3 +154,15 @@
     color: var(--color-foreground);
   }
 }
+
+/* PokedexIcon: hard two-frame cut, no tweening. */
+@keyframes pokedex-blink {
+  0% { opacity: 0; }
+  50% { opacity: 1; }
+}
+.pokedex-blink {
+  animation: pokedex-blink 800ms steps(1, end) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pokedex-blink { animation: none; opacity: 0; }
+}

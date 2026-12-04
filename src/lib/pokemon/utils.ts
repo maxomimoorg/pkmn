@@ -1,7 +1,7 @@
 import type { DrawMode, DrawResult, ItemCategory, ItemEntry, KinshipStage, PokemonEntry, PokemonFilterOptions, RarityTier } from "./types";
 import { BALLS } from "./balls";
 
-const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
 export function findPokemon(entries: PokemonEntry[], key: string | number): PokemonEntry | undefined {
   if (typeof key === "number") return entries.find((e) => e.dexNumber === key && e.form === "base");
@@ -17,7 +17,7 @@ export function filterPokemon(entries: PokemonEntry[], o: PokemonFilterOptions =
       (!o.generations?.length || (e.generation !== null && o.generations.includes(e.generation))) &&
       (!o.tiers?.length || o.tiers.includes(e.rarityTier)) &&
       (o.includeForms !== false || e.form === "base") &&
-      (!q || norm(e.id).includes(q)) &&
+      (!q || norm(e.id).includes(q) || norm(e.displayNameIt ?? "").includes(q) || norm(e.displayName ?? "").includes(q)) &&
       (!o.stages?.length || matchesStage(e, o.stages)),
   );
 }

@@ -42,7 +42,7 @@ function IconInner({ entry, size = "md", rarityBorder, rarityBadge, baseUrl = PO
           SIZES[size],
           rarityBorder && tier && cn("ring-2", RARITY_STYLES[tier].ring),
         )}
-        title={entry ? `${entry.id}${tier ? ` · ${RARITY_LABELS[tier]}` : ""}` : undefined}
+        title={entry ? `${entry.displayNameIt ?? entry.id}${tier ? ` · ${RARITY_LABELS[tier]}` : ""}` : undefined}
       >
         {(loading || (entry && state === "loading")) && <span className="absolute inset-1 animate-pulse rounded-md bg-muted" />}
         {showFallback && !loading ? (
@@ -50,7 +50,7 @@ function IconInner({ entry, size = "md", rarityBorder, rarityBadge, baseUrl = PO
         ) : entry ? (
           <img
             src={iconUrl(entry, baseUrl)}
-            alt={entry.name}
+            alt={entry.displayNameIt ?? entry.name}
             width={32}
             height={32}
             loading="lazy"

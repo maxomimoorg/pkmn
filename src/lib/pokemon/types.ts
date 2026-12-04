@@ -34,6 +34,10 @@ export interface PokemonEntry {
   /** Unique slug, equal to the icon file name without extension (e.g. "abomasnow__mega"). */
   id: string;
   name: string;
+  /** Official Italian display name (e.g. "Archeo Kyogre", "Deoxys Forma Attacco"). Show this in the UI. */
+  displayNameIt: string;
+  /** Official English display name. */
+  displayName: string;
   /**
    * Cosmetic/ordinary variant: "base" is the default appearance, opposed to "mega", "gmax", regional
    * forms ("alola", "hisui", "galar", "paldea") and others. NOT the evolutionary stage: use `kinship.stage`.

@@ -40,3 +40,6 @@ use the editor.
 
 - Ball affinities must stay selective (never a uniform multiplier on the whole pool): with no-duplicates, uniform boosts cancel out after normalisation.
 - XP-boosted chance is shown as P = XP + (1 − XP) × Ppool, matching the XP roll that runs before the weighted pick.
+- src/lib/pokemon/index.ts is headless only (no components); visual components are exported from src/components/pokemon/index.ts, so the engine can be reused without React UI.
+- Always show `displayNameIt` in the UI; names come from scripts/add-display-names.py, with forms PokeAPI leaves unnamed listed explicitly in its OVERRIDES table (never guessed by the fallback).
+- PokedexIcon frames are local files public/pokedex-frame-{1,2}.png, animated with the CSS `pokedex-blink` keyframes (steps(1)) in styles.css.

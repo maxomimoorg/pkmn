@@ -135,7 +135,7 @@ export function decodeInventory(raw:string|null, entries:PokemonEntry[]):PlayerI
  }catch{/* Recover a corrupt save without crashing. */}
  return inventory;
 }
-export function resultName(e:DrawResult):string{return isBallEntry(e)||isItemEntry(e)?e.displayNameIt:e.name;}
+export function resultName(e:DrawResult):string{return isBallEntry(e)||isItemEntry(e)?e.displayNameIt:e.displayNameIt;}
 export function toggleBall(inventory:PlayerInventory,id:BallEntry['id']):PlayerInventory{
  const b=inventory.balls[id];if(!b||b.qty<=0)return inventory;
  return {...inventory,balls:{...inventory.balls,[id]:{...b,isActive:!b.isActive}}};
