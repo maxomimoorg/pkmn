@@ -1,0 +1,21 @@
+import { BALLS, ITEMS, evolutionsByItem, RARITY_LABELS, xpKey, canAssignXp, MAX_XP_PER_TARGET, type PlayerInventory, type DrawResult } from '@/lib/pokemon';
+import { BallIcon } from './BallIcon';
+import { ItemIcon } from './ItemIcon';
+import { Switch } from '@/components/ui/switch';
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+
+export type AssignXp=(e:DrawResult,delta:number)=>void;
+/** +1 / +10 / refund controls; a target's assigned points are spent when it is obtained. */
+export function XpControl({entry,inventory,onAssign,label}:{entry:DrawResult;inventory:PlayerInventory;onAssign:AssignXp;label:string}){
+ const k=inventory.xp.assigned[xpKey(entry)]??0,can=canAssignXp(entry,inventory)&&inventory.xp.available>0&&k<MAX_XP_PER_TARGET;
+ return <div className="flex flex-wrap items-center gap-1" role="group" aria-label={`Punti esperienza per ${label}`}><span className="mr-1 text-xs tabular-nums">XP +{k}%</span><Button size="sm" variant="outline" disabled={!can} onClick={()=>onAssign(entry,1)} aria-label={`Assegna 1 XP a ${label}`}>+1</Button><Button size="sm" variant="outline" disabled={!can} onClick={()=>onAssign(entry,10)} aria-label={`Assegna 10 XP a ${label}`}>+10</Button><Button size="sm" variant="ghost" disabled={!k} onClick={()=>onAssign(entry,-k)} aria-label={`Rimborsa XP di ${label}`}>Rimborsa</Button></div>;
+}
+export function BallInventory({inventory,onToggle,onAssign}:{inventory:PlayerInventory;onToggle:(id:string)=>void;onAssign:AssignXp}){
+ const [ownedOnly,setOwnedOnly]=useState(false);
+ const balls=BALLS.filter(b=>!ownedOnly||(inventory.balls[b.id]?.qty??0)>0);
+ return <section className="py-6"><div className="mb-5 flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">Inventario sfere <span className="text-muted-foreground">· {BALLS.length}</span></h2><Button variant="outline" onClick={()=>setOwnedOnly(v=>!v)} aria-pressed={ownedOnly}>{ownedOnly?'Solo possedute':'Tutte le sfere'}</Button></div><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{balls.map(b=>{const row=inventory.balls[b.id];return <article key={b.id} className="flex gap-3 rounded-lg border p-4"><BallIcon entry={b} size="sm" rarityBorder/><div className="min-w-0 flex-1"><div className="flex items-start justify-between gap-2"><h3 className="font-semibold text-sm">{b.displayNameIt}</h3><span className="text-sm tabular-nums">×{row?.qty??0}</span></div><p className="text-xs text-muted-foreground">{RARITY_LABELS[b.rarityTier]} · {b.dropRatePercent.toFixed(2)}%</p><p className="mt-2 text-xs leading-relaxed">{b.affinity}</p><div className="mt-3 flex items-center justify-between gap-2"><span className="text-xs text-muted-foreground">{row?.isActive&&row.qty>0?'Attiva':row?.qty?'Disattiva':'Non posseduta'}</span><Switch aria-label={`Attiva ${b.displayNameIt}`} checked={!!row?.isActive&&row.qty>0} disabled={!row?.qty} onCheckedChange={()=>onToggle(b.id)} /></div><div className="mt-2"><XpControl entry={b} inventory={inventory} onAssign={onAssign} label={b.displayNameIt}/></div></div></article>})}</div>{!balls.length&&<p className="py-8 text-muted-foreground">Nessuna sfera posseduta.</p>}</section>;
+}
+export function EvolutionInventory({inventory,onAssign}:{inventory:PlayerInventory;onAssign:AssignXp}){
+ return <section className="py-6"><h2 className="mb-5 text-xl font-semibold">Strumenti evolutivi · {ITEMS.length}</h2><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{ITEMS.map(item=><article key={item.id} className="rounded-lg border p-4"><div className="flex items-center gap-3"><ItemIcon entry={item} size="sm" rarityBorder/><div className="min-w-0 flex-1"><h3 className="text-sm font-semibold">{item.displayNameIt}</h3><p className="text-xs text-muted-foreground">{RARITY_LABELS[item.rarityTier]} · {item.dropRatePercent.toFixed(2)}%</p></div><span className="tabular-nums">×{inventory.items[item.id]??0}</span></div><ul className="mt-3 space-y-1 text-xs text-muted-foreground">{evolutionsByItem(item.id).map(e=><li key={e.from+e.to} className="break-words">{e.from} → <span className={(inventory.items[item.id]??0)>0?'text-foreground':''}>{e.to}</span></li>)}</ul><div className="mt-3"><XpControl entry={item} inventory={inventory} onAssign={onAssign} label={item.displayNameIt}/></div></article>)}</div></section>;
+}

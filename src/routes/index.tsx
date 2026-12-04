@@ -1,108 +1,50 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { createFileRoute } from '@tanstack/react-router';
+import { useMemo, useState } from 'react';
+import { Dices, LockKeyhole, Check, Search } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { BallInventory, EvolutionInventory, XpControl } from '@/components/pokemon/InventoryPanels';
 import {
-  PokemonIcon, ItemIcon, RARITY_LABELS, KINSHIP_LABELS, kinshipLabel, RARITY_TIERS, getRandomDraw, loadPokemonIndex,
-  useFilteredPokemon, isItemEntry, ITEMS, evolutionsByItem, type DrawMode, type DrawResult, type RarityTier,
-} from "@/lib/pokemon";
-
-export const Route = createFileRoute("/")({
-  head: () => ({ meta: [{ title: "Pokédex Rarità — demo modulo" }, { name: "description", content: "Rarità, estrazioni e strumenti evolutivi di 1.408 Pokémon." }, { property: "og:title", content: "Pokédex Rarità — demo modulo" }, { property: "og:description", content: "Rarità, estrazioni e strumenti evolutivi di 1.408 Pokémon." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
-  component: Index,
+ PokemonIcon, ItemIcon, BallIcon, BALLS, ITEMS, RARITY_LABELS, KINSHIP_LABELS, kinshipLabel, RARITY_TIERS,
+ usePokemonIndex, useInventory, filterPokemon, getDynamicPool, missingRequirements, drawWithInventory,
+ toggleBall, assignXp, xpKey, isBallEntry, isItemEntry, resultName, collectionMeanRank, getAffinityMultiplier,
+ type DrawMode, type DrawReceipt, type DrawResult, type PokemonEntry, type RarityTier,
+} from '@/lib/pokemon';
+export const Route=createFileRoute('/')({
+ head:()=>({meta:[{title:'Pokédex Rarità — Collezione e sfere'},{name:'description',content:'Collezione Pokémon, 38 Poké Ball, strumenti evolutivi e probabilità di estrazione dinamiche.'},{property:'og:title',content:'Pokédex Rarità — Collezione e sfere'},{property:'og:description',content:'Sfere attive, inventario e progressione evolutiva della tua collezione Pokémon.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary'}]}),
+ component:Index,
 });
-
-const MODES: Record<DrawMode, string> = { pokemon: "Solo Pokémon", items: "Solo Strumenti", mixed: "Mista (Pokémon + Strumenti)" };
-
-function Index() {
-  const [gen, setGen] = useState<number | null>(null);
-  const [tier, setTier] = useState<RarityTier | null>(null);
-  const [drawn, setDrawn] = useState<DrawResult[]>([]);
-  const [mode, setMode] = useState<DrawMode>("pokemon");
-  const [stage, setStage] = useState<keyof typeof KINSHIP_LABELS | null>(null);
-  const list = useFilteredPokemon({ generations: gen ? [gen] : [], tiers: tier ? [tier] : [], stages: stage ? [stage] : [] });
-
-  async function draw() {
-    const { entries } = await loadPokemonIndex();
-    setDrawn(getRandomDraw(entries, ITEMS, { mode, count: 10 }));
-  }
-
-  return (
-    <main className="mx-auto max-w-6xl px-4 py-10">
-      <h1 className="text-3xl font-bold">Pokédex rarità</h1>
-      <p className="text-muted-foreground mt-1">Demo del modulo: filtri per generazione e rarità, estrazione ponderata.</p>
-
-      <section className="mt-6 rounded-xl border p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <div role="radiogroup" aria-label="Modalità di estrazione" className="inline-flex rounded-md border p-0.5">
-            {(Object.entries(MODES) as [DrawMode, string][]).map(([m, label]) => (
-              <button key={m} role="radio" aria-checked={mode === m} onClick={() => setMode(m)}
-                className={`rounded px-3 py-1.5 text-sm ${mode === m ? "bg-secondary font-medium" : "text-muted-foreground"}`}>{label}</button>
-            ))}
-          </div>
-          <button onClick={draw} className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">Estrai 10 elementi</button>
-        </div>
-        <div className="mt-4 flex flex-wrap gap-3">
-          {drawn.map((e, i) => (
-            <div key={i} className="flex flex-col items-center">
-              {isItemEntry(e) ? <ItemIcon entry={e} size="lg" rarityBorder rarityBadge /> : <PokemonIcon entry={e} size="lg" rarityBorder rarityBadge />}
-              <span className="mt-1 max-w-24 truncate text-[11px]">{isItemEntry(e) ? e.displayNameIt : e.id}</span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="mt-6 rounded-xl border p-4">
-        <h2 className="text-xl font-semibold">Strumenti evolutivi</h2>
-        <p className="text-muted-foreground text-sm">{ITEMS.length} strumenti e i Pokémon che sbloccano.</p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {ITEMS.map((it) => (
-            <div key={it.id} className="rounded-lg border p-3">
-              <div className="flex items-center gap-3">
-                <ItemIcon entry={it} size="sm" rarityBorder />
-                <div className="min-w-0">
-                  <div className="truncate text-sm font-medium">{it.displayNameIt}</div>
-                  <div className="text-muted-foreground text-[11px]">{RARITY_LABELS[it.rarityTier]} · {it.dropRatePercent.toFixed(2)}%</div>
-                </div>
-              </div>
-              <ul className="mt-2 space-y-1">
-                {evolutionsByItem(it.id).map((ev) => (
-                  <li key={ev.from + ev.to} className="flex items-center gap-1 text-[11px]">
-                    <PokemonIcon pokemon={ev.from} size="sm" /> <span>{ev.from}</span>
-                    <span className="text-muted-foreground">+ {it.displayNameIt} ➔</span>
-                    <PokemonIcon pokemon={ev.to} size="sm" /> <span>{ev.to}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <div className="mt-6 flex flex-wrap gap-2">
-        <select aria-label="Generazione" className="rounded-md border px-2 py-1" value={gen ?? ""} onChange={(e) => setGen(e.target.value ? Number(e.target.value) : null)}>
-          <option value="">Tutte le generazioni</option>
-          {Array.from({ length: 9 }, (_, i) => <option key={i} value={i + 1}>Gen {i + 1}</option>)}
-        </select>
-        <select aria-label="Rarità" className="rounded-md border px-2 py-1" value={tier ?? ""} onChange={(e) => setTier((e.target.value || null) as RarityTier | null)}>
-          <option value="">Tutte le rarità</option>
-          {RARITY_TIERS.map((t) => <option key={t} value={t}>{RARITY_LABELS[t]}</option>)}
-        </select>
-        <select aria-label="Stadio" className="rounded-md border px-2 py-1" value={stage ?? ""} onChange={(e) => setStage((e.target.value || null) as keyof typeof KINSHIP_LABELS | null)}>
-          <option value="">Tutti gli stadi</option>
-          {(Object.keys(KINSHIP_LABELS) as (keyof typeof KINSHIP_LABELS)[]).map((k) => <option key={k} value={k}>{KINSHIP_LABELS[k]}</option>)}
-        </select>
-        <span className="text-muted-foreground self-center text-sm">{list.length} risultati</span>
-      </div>
-
-      <div className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-3">
-        {list.map((e) => (
-          <div key={e.id} className="flex flex-col items-center text-center">
-            <PokemonIcon entry={e} size="md" rarityBorder />
-            <span className="mt-1 w-full truncate text-[11px]">{e.id}</span>
-            <span className="text-[10px] font-medium">{kinshipLabel(e)} · {e.kinship?.rank}</span>
-            <span className="text-muted-foreground text-[10px]">{e.dropRatePercent.toFixed(4)}%</span>
-          </div>
-        ))}
-      </div>
-    </main>
-  );
+const MODES:Record<DrawMode,string>={pokemon:'Solo Pokémon',items:'Solo Strumenti',balls:'Solo Sfere',mixed:'Mista'};
+const TYPES:Record<string,string>={normal:'Normale',fire:'Fuoco',water:'Acqua',electric:'Elettro',grass:'Erba',ice:'Ghiaccio',fighting:'Lotta',poison:'Veleno',ground:'Terra',flying:'Volante',psychic:'Psico',bug:'Coleottero',rock:'Roccia',ghost:'Spettro',dragon:'Drago',dark:'Buio',steel:'Acciaio',fairy:'Folletto'};
+function ResultIcon({entry}:{entry:DrawResult}){return isBallEntry(entry)?<BallIcon entry={entry} size="md" rarityBorder/>:isItemEntry(entry)?<ItemIcon entry={entry} size="md" rarityBorder/>:<PokemonIcon entry={entry} size="md" rarityBorder/>;}
+function Index(){
+ const entries=usePokemonIndex();const {inventory,setInventory,ready,storageError}=useInventory(entries);
+ const [mode,setMode]=useState<DrawMode>('mixed');const [receipts,setReceipts]=useState<DrawReceipt[]>([]),[drawn,setDrawn]=useState(false);
+ const [gen,setGen]=useState<number|null>(null),[tier,setTier]=useState<RarityTier|null>(null);
+ const [stage,setStage]=useState<keyof typeof KINSHIP_LABELS|null>(null),[search,setSearch]=useState('');
+ const [state,setState]=useState('all'),[selected,setSelected]=useState<PokemonEntry|null>(null),[page,setPage]=useState(1);
+ const pool=useMemo(()=>entries?getDynamicPool(entries,inventory):[],[entries,inventory]);
+ const probabilities=useMemo(()=>new Map(pool.map(p=>[p.entry.id,p.probabilityPercent])),[pool]);
+ const owned=useMemo(()=>new Set(inventory.collection),[inventory.collection]);
+ const byId=useMemo(()=>new Map((entries??[]).map(e=>[e.id,e])),[entries]);
+ const onAssign=(e:DrawResult,d:number)=>setInventory(v=>assignXp(v,e,d));
+ const mean=useMemo(()=>entries?collectionMeanRank(entries,inventory):0,[entries,inventory]);
+ const list=useMemo(()=>filterPokemon(entries??[],{generations:gen?[gen]:[],tiers:tier?[tier]:[],stages:stage?[stage]:[],search}).filter(p=>state==='owned'?owned.has(p.id):state==='available'?probabilities.has(p.id):state==='locked'?!probabilities.has(p.id):true),[entries,gen,tier,stage,search,state,owned,probabilities]);
+ const pages=Math.max(1,Math.ceil(list.length/60));const currentPage=Math.min(page,pages);
+ const active=Object.values(inventory.balls).filter(b=>b.qty>0&&b.isActive).length;
+ function draw(){if(!entries||!ready)return;const next=drawWithInventory(entries,inventory,{mode,count:10});setInventory(next.inventory);setReceipts(next.receipts);setDrawn(true);}
+ function requirementName(id:string){return ITEMS.find(i=>i.id===id)?.displayNameIt??entries?.find(p=>p.id===id)?.name??id;}
+ const recommended=selected?BALLS.map(b=>({ball:b,multiplier:getAffinityMultiplier(b,selected,inventory,mean,byId)})).filter(b=>b.multiplier>1).sort((a,b)=>a.ball.rarityScore-b.ball.rarityScore):[];
+ return <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+  <header className="flex flex-wrap items-start justify-between gap-4 border-b pb-6"><div><h1 className="text-3xl font-bold">Pokédex rarità</h1><p className="mt-2 text-sm text-muted-foreground">Collezione Pokémon</p></div><div className="flex gap-6 text-sm"><div><strong className="block text-xl tabular-nums">{owned.size}</strong><span className="text-muted-foreground">Posseduti</span></div><div><strong className="block text-xl tabular-nums">{pool.length}</strong><span className="text-muted-foreground">Ottenibili</span></div><div><strong className="block text-xl tabular-nums">{active}</strong><span className="text-muted-foreground">Sfere attive</span></div><div><strong className="block text-xl tabular-nums">{inventory.xp.available}</strong><span className="text-muted-foreground">XP disponibili</span></div><div><strong className="block text-xl tabular-nums">{Object.values(inventory.xp.assigned).reduce((s,n)=>s+n,0)}</strong><span className="text-muted-foreground">XP assegnati</span></div><div><strong className="block text-xl tabular-nums">{inventory.xp.totalEarned}</strong><span className="text-muted-foreground">XP totali</span></div></div></header>
+  {storageError&&<p role="alert" className="mt-4 text-sm text-destructive">Salvataggio non disponibile: i progressi dureranno solo per questa sessione.</p>}
+  <section className="border-b py-6"><div className="flex flex-wrap items-center justify-between gap-4"><div role="radiogroup" aria-label="Modalità di estrazione" className="flex flex-wrap gap-1">{(Object.entries(MODES) as [DrawMode,string][]).map(([key,label])=><Button key={key} variant={mode===key?'secondary':'ghost'} role="radio" aria-checked={mode===key} onClick={()=>setMode(key)}>{label}</Button>)}</div><Button onClick={draw} disabled={!ready||(mode==='pokemon'&&!pool.length)}><Dices/>Estrai 10 elementi</Button></div><div aria-live="polite" className="mt-5">{!ready?<p className="text-sm text-muted-foreground">Caricamento collezione…</p>:receipts.length?<div className="grid grid-cols-2 gap-3 sm:grid-cols-5 lg:grid-cols-10">{receipts.map((r,i)=><article key={i} className="flex min-w-0 flex-col items-center gap-2 text-center"><ResultIcon entry={r.result}/><span className="w-full break-words text-xs">{resultName(r.result)}</span>{r.consumedBalls.length>0&&<span className="text-[10px] text-muted-foreground">−1 × {r.consumedBalls.map(id=>BALLS.find(b=>b.id===id)?.displayNameIt??id).join(', ')}</span>}{r.consumedItem&&<span className="text-[10px] text-muted-foreground">−1 {requirementName(r.consumedItem)}</span>}<span className="text-[10px] font-medium">+{r.earnedXp} XP</span>{r.consumedXp&&<span className="text-[10px] text-primary">{r.xpTargetHit?'Colpo mirato · ':''}−{r.consumedXp} XP spesi</span>}</article>)}</div>:drawn?<p className="text-sm text-muted-foreground">Tutti i Pokémon ottenibili sono già nella collezione.</p>:<p className="text-sm text-muted-foreground">Nessuna estrazione.</p>}</div></section>
+  <Tabs defaultValue="pokedex" className="mt-6"><TabsList className="h-auto w-full flex-wrap justify-start gap-1 sm:w-auto"><TabsTrigger value="pokedex">Pokédex</TabsTrigger><TabsTrigger value="balls">Sfere · {Object.values(inventory.balls).reduce((s,b)=>s+b.qty,0)}</TabsTrigger><TabsTrigger value="items">Strumenti · {Object.values(inventory.items).reduce((s,q)=>s+q,0)}</TabsTrigger></TabsList>
+  <TabsContent value="balls"><BallInventory inventory={inventory} onToggle={id=>setInventory(v=>toggleBall(v,id))} onAssign={onAssign}/></TabsContent><TabsContent value="items"><EvolutionInventory inventory={inventory} onAssign={onAssign}/></TabsContent>
+  <TabsContent value="pokedex"><section className="py-6"><div className="mb-5 flex flex-wrap items-center gap-2"><div className="relative w-full sm:w-52"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground"/><Input aria-label="Cerca Pokémon" placeholder="Cerca Pokémon" className="pl-9" value={search} onChange={e=>{setSearch(e.target.value);setPage(1);}}/></div><select aria-label="Generazione" className="h-9 rounded-md border bg-background px-2 text-sm" value={gen??''} onChange={e=>{setGen(e.target.value?Number(e.target.value):null);setPage(1);}}><option value="">Tutte le generazioni</option>{Array.from({length:9},(_,i)=><option key={i} value={i+1}>Gen {i+1}</option>)}</select><select aria-label="Rarità" className="h-9 rounded-md border bg-background px-2 text-sm" value={tier??''} onChange={e=>{setTier((e.target.value||null) as RarityTier|null);setPage(1);}}><option value="">Tutte le rarità</option>{RARITY_TIERS.map(t=><option key={t} value={t}>{RARITY_LABELS[t]}</option>)}</select><select aria-label="Stadio" className="h-9 rounded-md border bg-background px-2 text-sm" value={stage??''} onChange={e=>{setStage((e.target.value||null) as keyof typeof KINSHIP_LABELS|null);setPage(1);}}><option value="">Tutti gli stadi</option>{(Object.keys(KINSHIP_LABELS) as (keyof typeof KINSHIP_LABELS)[]).map(s=><option key={s} value={s}>{KINSHIP_LABELS[s]}</option>)}</select><select aria-label="Stato collezione" className="h-9 rounded-md border bg-background px-2 text-sm" value={state} onChange={e=>{setState(e.target.value);setPage(1);}}><option value="all">Tutti gli stati</option><option value="owned">Posseduti</option><option value="available">Ottenibili</option><option value="locked">Bloccati</option></select><span className="text-sm text-muted-foreground">{list.length} risultati</span></div>
+  <div className="grid grid-cols-3 gap-3 sm:grid-cols-5 lg:grid-cols-8">{list.slice((currentPage-1)*60,currentPage*60).map(p=>{const missing=missingRequirements(p,inventory),probability=probabilities.get(p.id);return <Button variant="ghost" key={p.id} className="h-auto min-h-44 min-w-0 flex-col justify-start gap-2 whitespace-normal px-2 py-3 text-center" onClick={()=>setSelected(p)} aria-label={`Dettagli ${p.id}`}><PokemonIcon entry={p} size="md" rarityBorder/><span className="w-full break-words text-xs">{p.id}</span><span className="text-[10px] text-muted-foreground">{kinshipLabel(p)}</span><span className="inline-flex items-center gap-1 text-[10px]">{owned.has(p.id)?<><Check className="size-3 text-primary"/>Posseduto</>:missing.length?<><LockKeyhole className="size-3"/>Bloccato</>:'Ottenibile'}</span><span className="w-full break-words text-[10px] text-muted-foreground">{missing.length?`Richiede ${missing.map(requirementName).join(', ')}`:`${(probability??0).toFixed(4)}%`}</span>{(inventory.xp.assigned[xpKey(p)]??0)>0&&<span className="text-[10px] font-medium text-primary">+{inventory.xp.assigned[xpKey(p)]}% XP</span>}</Button>})}</div>{!list.length&&<p className="py-8 text-muted-foreground">Nessun Pokémon corrispondente.</p>}<div className="mt-6 flex items-center justify-center gap-4"><Button variant="outline" disabled={currentPage<=1} onClick={()=>setPage(currentPage-1)}>Precedente</Button><span className="text-sm">{currentPage} / {pages}</span><Button variant="outline" disabled={currentPage>=pages} onClick={()=>setPage(currentPage+1)}>Successiva</Button></div></section></TabsContent></Tabs>
+  <Dialog open={selected!==null} onOpenChange={open=>{if(!open)setSelected(null);}}><DialogContent className="max-h-[85dvh] overflow-y-auto">{selected&&<><DialogTitle className="capitalize">{selected.id}</DialogTitle><DialogDescription>{kinshipLabel(selected)} · {selected.types.map(t=>TYPES[t]??t).join(' / ')}</DialogDescription><div className="flex items-center gap-5"><PokemonIcon entry={selected} size="lg" rarityBorder/><dl className="space-y-1 text-sm"><div>Peso: {selected.weightKg} kg</div><div>Velocità: {selected.baseSpeed}</div><div>Catch rate: {selected.catchRate}</div><div>Probabilità attuale: {(probabilities.get(selected.id)??0).toFixed(4)}%</div></dl></div>{selected.statSource==='canonical-fallback'&&<p className="text-xs text-muted-foreground">Statistiche della specie canonica: dati specifici di questa variante non disponibili.</p>}{missingRequirements(selected,inventory).length>0&&<p className="text-sm">Richiede: {missingRequirements(selected,inventory).map(requirementName).join(', ')}</p>}<XpControl entry={selected} inventory={inventory} onAssign={onAssign} label={selected.id}/><h3 className="font-semibold">Sfere efficaci · dalla rarità minima</h3><ul className="space-y-2">{recommended.map(({ball,multiplier})=><li key={ball.id} className="flex items-center gap-3 border-b pb-2"><BallIcon entry={ball} size="sm"/><div className="min-w-0 flex-1 text-sm">{ball.displayNameIt}<span className="block text-xs text-muted-foreground">{RARITY_LABELS[ball.rarityTier]} · {inventory.balls[ball.id]?.isActive?'Attiva':'Disattiva'} · ×{inventory.balls[ball.id]?.qty??0}</span></div><span className="text-sm tabular-nums">×{multiplier.toFixed(2)}</span></li>)}</ul>{!recommended.length&&<p className="text-sm text-muted-foreground">Nessuna affinità disponibile.</p>}</>}</DialogContent></Dialog>
+ </main>;
 }

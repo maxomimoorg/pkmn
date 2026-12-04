@@ -5,3 +5,7 @@ export * from "./utils";
 export * from "./usePokemon";
 export { PokemonIcon } from "@/components/pokemon/PokemonIcon";
 export { ItemIcon } from "@/components/pokemon/ItemIcon";
+export * from "./balls";
+export * from "./progression";
+export * from "./useInventory";
+export { BallIcon } from "@/components/pokemon/BallIcon";

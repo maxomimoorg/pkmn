@@ -1,4 +1,5 @@
 import type { DrawMode, DrawResult, ItemCategory, ItemEntry, KinshipStage, PokemonEntry, PokemonFilterOptions, RarityTier } from "./types";
+import { BALLS } from "./balls";
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 
@@ -114,7 +115,7 @@ export function getRandomDraw(pokemon: PokemonEntry[], items: ItemEntry[], o: Dr
   const out: DrawResult[] = [];
   const share = o.mode === "items" ? 1 : o.mode === "pokemon" ? 0 : (o.itemShare ?? 0.2);
   for (let i = 0; i < (o.count ?? 10); i++) {
-    const pick = rng() < share ? getRandomItemByRarity(items, o.itemFilter, rng) : getRandomPokemonByRarity(pokemon, o.pokemonFilter, rng);
+    const pick = o.mode === "balls" ? weightedPick(BALLS, rng) : rng() < share ? getRandomItemByRarity(items, o.itemFilter, rng) : getRandomPokemonByRarity(pokemon, o.pokemonFilter, rng);
     if (pick) out.push(pick);
   }
   return out;

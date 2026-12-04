@@ -44,6 +44,12 @@ export interface PokemonEntry {
   file: string;
   catchRate: number | null;
   baseStatTotal: number | null;
+  types: string[];
+  weightKg: number | null;
+  baseSpeed: number | null;
+  evolvesFromId: string | null;
+  baseLineId: string;
+  statSource: "pokeapi-form" | "canonical-fallback" | "non-pokemon";
   status: PokemonStatus;
   /** null only for non-Pokémon icons (egg, question mark), which are never drawn. */
   rarityTier: RarityTier | null;
@@ -97,5 +103,25 @@ export interface ItemEvolution {
   to: string;
 }
 
-export type DrawMode = "pokemon" | "items" | "mixed";
-export type DrawResult = PokemonEntry | ItemEntry;
+export type DrawMode = "pokemon" | "items" | "balls" | "mixed";
+export interface BallEntry {
+  kind: "ball";
+  id: string;
+  name: string;
+  displayNameIt: string;
+  category: "standard" | "specialized" | "tactical" | "exclusive" | "hisui";
+  rarityTier: RarityTier;
+  rarityScore: number;
+  dropRatePercent: number;
+  file: string;
+  affinity: string;
+}
+export interface PlayerInventory {
+  balls: Record<string, { qty: number; isActive: boolean }>;
+  items: Record<string, number>;
+  collection: string[];
+  pokemonDraws: number;
+  /** XP points: assigned keys are `pokemon:<id>`, `item:<id>` or `ball:<id>`, each 1–100. */
+  xp: { available: number; assigned: Record<string, number>; totalEarned: number };
+}
+export type DrawResult = PokemonEntry | ItemEntry | BallEntry;

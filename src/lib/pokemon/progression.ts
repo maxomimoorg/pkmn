@@ -1,0 +1,131 @@
+import { RARITY_TIERS } from './types';
+import type { BallEntry, DrawMode, DrawResult, PlayerInventory, PokemonEntry, PokemonFilterOptions } from './types';
+import { BALLS, collectionMeanRank, getAffinityMultiplier, isBallEntry } from './balls';
+import { ITEMS, requiredItemFor } from './items';
+import { filterPokemon, getRandomItemByRarity, isItemEntry } from './utils';
+
+export function emptyInventory(): PlayerInventory { return {balls:{},items:{},collection:[],pokemonDraws:0,xp:{available:0,assigned:{},totalEarned:0}}; }
+export function requiredEvolutionItem(p: PokemonEntry): string | undefined {
+ const regional:Record<string,string>={vulpix__alola:'',ninetales__alola:'ice-stone',sandslash__alola:'ice-stone',raichu__alola:'thunder-stone',exeggutor__alola:'leaf-stone',lilligant__hisui:'sun-stone',electrode__hisui:'leaf-stone',sneasler:'razor-claw'};
+ if(p.id in regional)return regional[p.id]||undefined;
+ // Cosmetic/Mega forms are not an item evolution; a canonical species must already be owned.
+ if(p.kinship?.isAlternativeForm)return undefined;
+ return requiredItemFor(p.id)?.item;
+}
+export function missingRequirements(p: PokemonEntry, inventory: PlayerInventory): string[] {
+ if(!p.kinship || p.rarityTier===null)return ['non-pokemon'];
+ const owned=new Set(inventory.collection), missing=new Set<string>(), k=p.kinship;
+ if(k.isAlternativeForm && k.parallelTo!==p.id && !owned.has(k.parallelTo))missing.add(k.parallelTo);
+ if(k.stage!=='base' && p.baseLineId!==p.id && !owned.has(p.baseLineId))missing.add(p.baseLineId);
+ if((k.stage==='fase1'||k.stage==='fase2') && p.evolvesFromId && !owned.has(p.evolvesFromId))missing.add(p.evolvesFromId);
+ const item=requiredEvolutionItem(p);
+ if(item && (inventory.items[item]??0)<1)missing.add(item);
+ return [...missing];
+}
+export interface WeightedCandidate { entry: PokemonEntry; weight: number; probabilityPercent: number; effectiveBalls: string[]; }
+/** Log-space prevents overflow when many active affinities stack; original weights remain immutable. */
+export function getDynamicPool(entries: PokemonEntry[], inventory: PlayerInventory, filter:PokemonFilterOptions={}): WeightedCandidate[] {
+ const mean=collectionMeanRank(entries,inventory);
+ const active=BALLS.filter(b=>{const v=inventory.balls[b.id];return v?.isActive && v.qty>0;});
+ const byId=new Map(entries.map(e=>[e.id,e])),owned=new Set(inventory.collection);
+ // Already-owned Pokémon have a 0% rate: they never re-enter the pool.
+ const pool=filterPokemon(entries,filter).filter(p=>p.dropRatePercent>0 && !owned.has(p.id) && missingRequirements(p,inventory).length===0).map(entry=>{
+  let log=Math.log(entry.dropRatePercent);const effectiveBalls:string[]=[];
+  for(const b of active){const m=getAffinityMultiplier(b,entry,inventory,mean,byId);log+=Math.log(m);if(m>1)effectiveBalls.push(b.id);}
+  return {entry,log,effectiveBalls};
+ });
+ const max=pool.reduce((m,p)=>Math.max(m,p.log),-Infinity);
+ const total=pool.reduce((s,p)=>s+Math.exp(p.log-max),0);
+ return pool.map(p=>({entry:p.entry,weight:Math.exp(p.log-max),probabilityPercent:Math.exp(p.log-max)/total*100,effectiveBalls:p.effectiveBalls}));
+}
+function pick<T>(pool:T[], weight:(p:T)=>number, rng:()=>number):T|undefined{
+ const total=pool.reduce((s,p)=>s+weight(p),0);if(!pool.length||total<=0)return undefined;
+ let r=rng()*total;for(const p of pool){r-=weight(p);if(r<0)return p;}return pool.at(-1);
+}
+export interface DrawReceipt { result: DrawResult; consumedBalls:string[]; consumedItem?:string; earnedXp:number; xpTargetHit?:boolean; consumedXp?:number; }
+export interface SessionDraw { inventory:PlayerInventory; receipts:DrawReceipt[]; }
+/** 1 XP for common, +1 per higher rarity tier. */
+export function xpForResult(e:DrawResult):number{const i=e.rarityTier?RARITY_TIERS.indexOf(e.rarityTier):0;return Math.max(0,i)+1;}
+export const xpKey=(e:DrawResult)=>`${isBallEntry(e)?'ball':isItemEntry(e)?'item':'pokemon'}:${e.id}`;
+export const MAX_XP_PER_TARGET=100;
+/** Pokémon targets must be obtainable (not owned, requirements met); items and balls always are. */
+export function canAssignXp(e:DrawResult,inventory:PlayerInventory):boolean{
+ if(isBallEntry(e)||isItemEntry(e))return true;
+ return e.dropRatePercent>0&&!inventory.collection.includes(e.id)&&missingRequirements(e,inventory).length===0;
+}
+/** delta>0 assigns, delta<0 refunds unspent points; clamped to available points and 0–100 per target. */
+export function assignXp(inventory:PlayerInventory,e:DrawResult,delta:number):PlayerInventory{
+ const key=xpKey(e),cur=inventory.xp.assigned[key]??0;
+ if(delta>0&&!canAssignXp(e,inventory))return inventory;
+ const next=Math.max(0,Math.min(MAX_XP_PER_TARGET,cur+Math.min(delta,inventory.xp.available)));
+ if(next===cur)return inventory;
+ const assigned={...inventory.xp.assigned};if(next)assigned[key]=next;else delete assigned[key];
+ return {...inventory,xp:{...inventory.xp,available:inventory.xp.available-(next-cur),assigned}};
+}
+export const refundXp=(inventory:PlayerInventory,e:DrawResult)=>assignXp(inventory,e,-(inventory.xp.assigned[xpKey(e)]??0));
+function cloneInventory(v:PlayerInventory):PlayerInventory{return {balls:Object.fromEntries(Object.entries(v.balls).map(([id,b])=>[id,{...b}])),items:{...v.items},collection:[...v.collection],pokemonDraws:v.pokemonDraws,xp:{...v.xp,assigned:{...v.xp.assigned}}};}
+/** Each XP target of this kind gets a K% roll (K = assigned points), highest first, before the weighted pick. */
+function xpRoll<T extends DrawResult>(candidates:T[],inventory:PlayerInventory,rng:()=>number):T|undefined{
+ const targets=candidates.map(c=>({c,k:inventory.xp.assigned[xpKey(c)]??0})).filter(t=>t.k>0).sort((a,b)=>b.k-a.k);
+ for(const t of targets)if(rng()<t.k/100)return t.c;
+ return undefined;
+}
+export function drawWithInventory(entries:PokemonEntry[], initial:PlayerInventory, options:{mode:DrawMode;count?:number;filter?:PokemonFilterOptions}, rng:()=>number=Math.random):SessionDraw{
+ const inventory=cloneInventory(initial);
+ const receipts:DrawReceipt[]=[];
+ const obtain=(r:DrawResult,receipt:Omit<DrawReceipt,'earnedXp'|'result'>,hit:boolean)=>{
+  const key=xpKey(r),spent=inventory.xp.assigned[key]??0;delete inventory.xp.assigned[key];
+  const earned=xpForResult(r);inventory.xp.available+=earned;inventory.xp.totalEarned+=earned;
+  receipts.push({result:r,...receipt,earnedXp:earned,...(spent?{consumedXp:spent}:{}),...(hit?{xpTargetHit:true}:{})});
+ };
+ for(let i=0;i<(options.count??10);i++){
+  // New mixed distribution: 80% Pokémon, 10% evolution items, 10% balls.
+  const slot=options.mode==='mixed'?rng():0;
+  const kind=options.mode==='mixed'?(slot<0.8?'pokemon':slot<0.9?'items':'balls'):options.mode;
+  if(kind==='balls'){
+   const hit=xpRoll(BALLS,inventory,rng);const b=hit??pick(BALLS,b=>b.dropRatePercent,rng);if(!b)continue;
+   const previous=inventory.balls[b.id];inventory.balls[b.id]={qty:(previous?.qty??0)+1,isActive:previous?.qty?previous.isActive:true};
+   obtain(b,{consumedBalls:[]},!!hit);
+  }else if(kind==='items'){
+   const hit=xpRoll(ITEMS,inventory,rng);const item=hit??getRandomItemByRarity(ITEMS,{},rng);if(!item)continue;
+   inventory.items[item.id]=(inventory.items[item.id]??0)+1;obtain(item,{consumedBalls:[]},!!hit);
+  }else{
+   const pool=getDynamicPool(entries,inventory,options.filter);
+   const hit=xpRoll(pool.map(c=>c.entry),inventory,rng);
+   const p=hit?pool.find(c=>c.entry===hit):pick(pool,c=>c.weight,rng);if(!p)continue;
+   // Affinities are recorded BEFORE changing collection, stones or counters.
+   for(const id of p.effectiveBalls){const b=inventory.balls[id];if(b){b.qty=Math.max(0,b.qty-1);if(b.qty===0)b.isActive=false;}}
+   const item=requiredEvolutionItem(p.entry);if(item)inventory.items[item]=Math.max(0,(inventory.items[item]??0)-1);
+   inventory.collection.push(p.entry.id);
+   inventory.pokemonDraws++;
+   obtain(p.entry,{consumedBalls:p.effectiveBalls,...(item?{consumedItem:item}:{})},!!hit);
+  }
+ }
+ return {inventory,receipts};
+}
+/** Versioned, validated local saves; corrupt/unknown data can never inject resources into the pool. */
+export function decodeInventory(raw:string|null, entries:PokemonEntry[]):PlayerInventory{
+ const inventory=emptyInventory();if(!raw)return inventory;
+ try{
+  const parsed:unknown=JSON.parse(raw);
+  if(!parsed||typeof parsed!=='object'||!('version' in parsed)||(parsed.version!==1&&parsed.version!==2)||!('inventory' in parsed))return inventory;
+  const v=parsed.inventory;if(!v||typeof v!=='object')return inventory;
+  const qty=(n:unknown)=>typeof n==='number'&&Number.isSafeInteger(n)&&n>0?n:0;
+  if('balls' in v&&v.balls&&typeof v.balls==='object')for(const b of BALLS){const row=(v.balls as Record<string,unknown>)[b.id];if(row&&typeof row==='object'&&'qty'in row&&'isActive'in row){const q=qty(row.qty);inventory.balls[b.id]={qty:q,isActive:q>0&&row.isActive===true};}}
+  if('items'in v&&v.items&&typeof v.items==='object')for(const item of ITEMS)inventory.items[item.id]=qty((v.items as Record<string,unknown>)[item.id]);
+  if('collection'in v&&Array.isArray(v.collection)){const ids=new Set(entries.map(e=>e.id));inventory.collection=[...new Set(v.collection.filter((x):x is string=>typeof x==='string'&&ids.has(x)))];}
+  if('pokemonDraws'in v)inventory.pokemonDraws=qty(v.pokemonDraws);
+  // Version 1 saves have no XP and start at zero.
+  if('xp'in v&&v.xp&&typeof v.xp==='object'){
+   const x=v.xp as Record<string,unknown>;inventory.xp.available=qty(x['available']);inventory.xp.totalEarned=qty(x['totalEarned']);
+   const valid=new Set([...entries.map(e=>`pokemon:${e.id}`),...ITEMS.map(i=>`item:${i.id}`),...BALLS.map(b=>`ball:${b.id}`)]);
+   if(x['assigned']&&typeof x['assigned']==='object')for(const [k,n] of Object.entries(x['assigned'] as Record<string,unknown>)){const q=Math.min(MAX_XP_PER_TARGET,qty(n));if(q&&valid.has(k))inventory.xp.assigned[k]=q;}
+  }
+ }catch{/* Recover a corrupt save without crashing. */}
+ return inventory;
+}
+export function resultName(e:DrawResult):string{return isBallEntry(e)||isItemEntry(e)?e.displayNameIt:e.name;}
+export function toggleBall(inventory:PlayerInventory,id:BallEntry['id']):PlayerInventory{
+ const b=inventory.balls[id];if(!b||b.qty<=0)return inventory;
+ return {...inventory,balls:{...inventory.balls,[id]:{...b,isActive:!b.isActive}}};
+}

@@ -32,3 +32,8 @@ use the editor.
 - Rarity tiers/drop rates for Pokémon are precomputed offline into pokemon-index.json; don't recompute at runtime.
 - Evolution items live in src/lib/pokemon/items.ts (small, static) with sprites in public/item-icons synced by scripts/sync-item-icons.sh; item tier shares mirror the Pokémon common…ultra-rare shares renormalized to 100.
 - `form` is the cosmetic variant only; evolutionary stage is always `kinship.stage` (scripts/add-kinship.py).
+- Enrich Pokémon stats offline with scripts/enrich-pokemon-data.py; record canonical-stat fallbacks explicitly so missing variant data is never silently invented.
+- Keep the full core-series ball catalog and local sprites in balls.ts/public/ball-icons; affinities are custom collection-game rules, not battle catch probabilities.
+- Use drawWithInventory for player draws: gate first, combine affinities in log-space, then apply consumption per slot against the updated inventory. Keep getRandomDraw as a stateless backward-compatible utility.
+- Persist the standalone player's inventory with a versioned, validated browser-local save after hydration; no hosted service is required for this offline module.
+- Mixed player draws allocate 80% to Pokémon, 10% to evolution items and 10% to balls; legacy stateless mixed draws retain 80/20 compatibility.
