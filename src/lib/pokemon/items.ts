@@ -42,7 +42,34 @@ const RAW: Raw[] = [
   ["syrupy-apple", "Syrupy Apple", "Sciroppomo", "special-use", "ultra-rare", 82],
   ["auspicious-armor", "Auspicious Armor", "Armatura Fausta", "armor", "ultra-rare", 85],
   ["malicious-armor", "Malicious Armor", "Armatura Infausta", "armor", "ultra-rare", 85],
+  ["profs-letter", "Professor's Letter", "Lettera del Professore", "key", "rare", 52],
+  ["cartridge-kanto", "Kanto Cartridge", "Cartuccia Kanto", "cartridge", "uncommon", 30],
+  ["cartridge-johto", "Johto Cartridge", "Cartuccia Johto", "cartridge", "uncommon", 30],
+  ["cartridge-hoenn", "Hoenn Cartridge", "Cartuccia Hoenn", "cartridge", "uncommon", 30],
+  ["cartridge-sinnoh", "Sinnoh Cartridge", "Cartuccia Sinnoh", "cartridge", "uncommon", 30],
+  ["cartridge-unova", "Unova Cartridge", "Cartuccia Unima", "cartridge", "uncommon", 30],
+  ["cartridge-kalos", "Kalos Cartridge", "Cartuccia Kalos", "cartridge", "uncommon", 30],
+  ["cartridge-alola", "Alola Cartridge", "Cartuccia Alola", "cartridge", "uncommon", 30],
+  ["cartridge-galar", "Galar Cartridge", "Cartuccia Galar", "cartridge", "uncommon", 30],
+  ["cartridge-paldea", "Paldea Cartridge", "Cartuccia Paldea", "cartridge", "uncommon", 30],
 ];
+
+export const PROFS_LETTER_ID = "profs-letter";
+
+/** Regions in generation order (index + 1 = generation). */
+export const REGIONS = [
+  { id: "kanto", nameIt: "Kanto", generation: 1, starters: ["bulbasaur", "charmander", "squirtle", "pikachu", "eevee"] },
+  { id: "johto", nameIt: "Johto", generation: 2, starters: ["chikorita", "cyndaquil", "totodile"] },
+  { id: "hoenn", nameIt: "Hoenn", generation: 3, starters: ["treecko", "torchic", "mudkip"] },
+  { id: "sinnoh", nameIt: "Sinnoh", generation: 4, starters: ["turtwig", "chimchar", "piplup"] },
+  { id: "unova", nameIt: "Unima", generation: 5, starters: ["snivy", "tepig", "oshawott"] },
+  { id: "kalos", nameIt: "Kalos", generation: 6, starters: ["chespin", "fennekin", "froakie"] },
+  { id: "alola", nameIt: "Alola", generation: 7, starters: ["rowlet", "litten", "popplio"] },
+  { id: "galar", nameIt: "Galar", generation: 8, starters: ["grookey", "scorbunny", "sobble"] },
+  { id: "paldea", nameIt: "Paldea", generation: 9, starters: ["sprigatito", "fuecoco", "quaxly"] },
+] as const;
+export type RegionId = (typeof REGIONS)[number]["id"];
+export const cartridgeIdFor = (region: RegionId): string => `cartridge-${region}`;
 
 /**
  * Tier shares for items, mirroring the Pokémon pool's common/uncommon/rare/ultra-rare shares
@@ -54,11 +81,29 @@ export const ITEM_TIER_SHARES_PERCENT: Partial<Record<RarityTier, number>> = (()
   return Object.fromEntries(Object.entries(base).map(([k, v]) => [k, (v / sum) * 100]));
 })();
 
+function extraFor(id: string): Pick<ItemEntry, "descriptionIt" | "generation" | "regionIt"> {
+  if (id === "profs-letter") {
+    return { descriptionIt: "Un invito formale che consente di scegliere o estrarre un Pokémon iniziale" };
+  }
+  const region = REGIONS.find((r) => `cartridge-${r.id}` === id);
+  if (region === undefined) {
+    return {};
+  }
+  return {
+    generation: region.generation,
+    regionIt: region.nameIt,
+    descriptionIt: `Cartuccia permanente: quando è inserita si possono estrarre solo i Pokémon di ${region.nameIt} (Gen ${region.generation}).`,
+  };
+}
+
+export const CARTRIDGE_IDS: string[] = RAW.filter((r) => r[3] === "cartridge").map((r) => r[0]);
+
 export const ITEMS: ItemEntry[] = RAW.map(([id, name, displayNameIt, category, rarityTier, rarityScore]) => {
   const inTier = RAW.filter((r) => r[4] === rarityTier).length;
   return {
     kind: "item", id, name, displayNameIt, category, file: `${id}.png`, rarityTier, rarityScore,
     dropRatePercent: (ITEM_TIER_SHARES_PERCENT[rarityTier] ?? 0) / inTier,
+    ...extraFor(id),
   };
 });
 

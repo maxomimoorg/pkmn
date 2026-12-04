@@ -8,7 +8,8 @@ import {
 const idx = data as unknown as PokemonIndex;
 const byId = new Map(idx.entries.map((e) => [e.id, e]));
 const get = (id: string) => byId.get(id)!;
-const inv = (o: Partial<PlayerInventory> = {}): PlayerInventory => ({ ...emptyInventory(), ...o });
+// Existing gates are exercised with the Kanto cartridge inserted and a Professor's Letter in the bag.
+const inv = (o: Partial<PlayerInventory> = {}): PlayerInventory => ({ ...emptyInventory(), activeCartridge: "cartridge-kanto", ...o, items: { "cartridge-kanto": 1, "profs-letter": 1, ...o.items } });
 const ball = (id: string) => BALLS.find((b) => b.id === id)!;
 const tier = (t: string) => idx.entries.find((e) => e.rarityTier === t && e.kinship)!;
 

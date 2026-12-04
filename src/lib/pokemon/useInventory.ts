@@ -13,7 +13,7 @@ export function useInventory(entries:PokemonEntry[]|null){
  },[entries]);
  useEffect(()=>{
   if(!ready)return;
-  try{localStorage.setItem(INVENTORY_STORAGE_KEY,JSON.stringify({version:2,inventory}));}catch{setStorageError(true);}
+  try{localStorage.setItem(INVENTORY_STORAGE_KEY,JSON.stringify({version:3,inventory}));}catch{setStorageError(true);}
  },[inventory,ready]);
  return {inventory,setInventory,ready,storageError};
 }

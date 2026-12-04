@@ -63,7 +63,7 @@ describe("single draw quotas", () => {
   it("count 1 in mixed mode keeps the 80/10/10 split", () => {
     const rng = seeded(7), n = 3000, kinds = { pokemon: 0, items: 0, balls: 0 };
     for (let i = 0; i < n; i++) {
-      const r = drawWithInventory(idx.entries, emptyInventory(), { mode: "mixed", count: 1 }, rng).receipts[0]!.result;
+      const r = drawWithInventory(idx.entries, { ...emptyInventory(), activeCartridge: "cartridge-kanto", items: { "cartridge-kanto": 1 } }, { mode: "mixed", count: 1 }, rng).receipts[0]!.result;
       kinds[isItemEntry(r) ? "items" : isBallEntry(r) ? "balls" : "pokemon"]++;
     }
     expect(kinds.pokemon / n).toBeCloseTo(0.8, 1);

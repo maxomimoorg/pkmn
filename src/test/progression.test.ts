@@ -5,7 +5,8 @@ import { BALLS, ITEMS, assignXp, decodeInventory, drawWithInventory, emptyInvent
 const idx = data as unknown as PokemonIndex;
 const byId = new Map(idx.entries.map((e) => [e.id, e]));
 const get = (id: string) => byId.get(id)!;
-const inv = (o: Partial<PlayerInventory> = {}): PlayerInventory => ({ ...emptyInventory(), ...o });
+// Existing gates are exercised with the Kanto cartridge inserted and a Professor's Letter in the bag.
+const inv = (o: Partial<PlayerInventory> = {}): PlayerInventory => ({ ...emptyInventory(), activeCartridge: "cartridge-kanto", ...o, items: { "cartridge-kanto": 1, "profs-letter": 1, ...o.items } });
 const ball = (id: string) => BALLS.find((b) => b.id === id)!;
 const item = (id: string) => ITEMS.find((i) => i.id === id)!;
 const inPool = (v: PlayerInventory, id: string) => getDynamicPool(idx.entries, v).some((c) => c.entry.id === id);
@@ -18,8 +19,10 @@ describe("evolution gates", () => {
     expect(inPool(inv({ collection: ["bulbasaur", "ivysaur"] }), "venusaur")).toBe(true);
   });
   it("baby needs the base", () => {
-    expect(inPool(inv(), "pichu")).toBe(false);
-    expect(inPool(inv({ collection: ["pikachu"] }), "pichu")).toBe(true);
+    // Pichu is Gen 2, so the Johto cartridge must be inserted.
+    const johto = { activeCartridge: "cartridge-johto", items: { "cartridge-johto": 1 } };
+    expect(inPool(inv(johto), "pichu")).toBe(false);
+    expect(inPool(inv({ ...johto, collection: ["pikachu"] }), "pichu")).toBe(true);
   });
   it("stone evolutions are locked until a stone is owned, then consume it", () => {
     expect(missingRequirements(get("vaporeon"), inv({ collection: ["eevee"] }))).toContain("water-stone");

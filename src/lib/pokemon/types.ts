@@ -63,6 +63,8 @@ export interface PokemonEntry {
   dropRatePercent: number;
   /** null only for non-Pokémon icons. */
   kinship: PokemonKinship | null;
+  /** True only for the 29 canonical base starters (Gen 1–9, incl. Pikachu and Eevee). */
+  isStarter: boolean;
 }
 
 export interface PokemonIndex {
@@ -81,7 +83,7 @@ export interface PokemonFilterOptions {
   stages?: (KinshipStage | "mega" | "gmax")[];
 }
 
-export const ITEM_CATEGORIES = ["stone", "held-trade", "special-use", "armor"] as const;
+export const ITEM_CATEGORIES = ["stone", "held-trade", "special-use", "armor", "key", "cartridge"] as const;
 export type ItemCategory = (typeof ITEM_CATEGORIES)[number];
 
 export interface ItemEntry {
@@ -99,6 +101,12 @@ export interface ItemEntry {
   rarityScore: number;
   /** Probability of this item in a draw over the whole item catalog; all items sum to 100. */
   dropRatePercent: number;
+  /** Short Italian description (key items and cartridges). */
+  descriptionIt?: string;
+  /** Regional cartridges only: the generation (1–9) it unlocks. */
+  generation?: number;
+  /** Regional cartridges only: Italian region name. */
+  regionIt?: string;
 }
 
 export interface ItemEvolution {
@@ -125,6 +133,8 @@ export interface PlayerInventory {
   items: Record<string, number>;
   collection: string[];
   pokemonDraws: number;
+  /** id of the single inserted regional cartridge, or null when none is inserted. */
+  activeCartridge: string | null;
   /** XP points: assigned keys are `pokemon:<id>`, `item:<id>` or `ball:<id>`; each target's cap is 100 × its rarity rank. */
   xp: { available: number; assigned: Record<string, number>; totalEarned: number };
 }
