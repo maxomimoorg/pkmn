@@ -1,4 +1,4 @@
-import { BALLS, ITEMS, evolutionsByItem, RARITY_LABELS, xpKey, canAssignXp, MAX_XP_PER_TARGET, type PlayerInventory, type DrawResult } from '@/lib/pokemon';
+import { BALLS, ITEMS, evolutionsByItem, RARITY_LABELS, xpKey, canAssignXp, xpForGuarantee, type PlayerInventory, type DrawResult } from '@/lib/pokemon';
 import { BallIcon } from './BallIcon';
 import { ItemIcon } from './ItemIcon';
 import { Switch } from '@/components/ui/switch';
@@ -6,10 +6,10 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 
 export type AssignXp=(e:DrawResult,delta:number)=>void;
-/** +1 / +10 / refund controls; a target's assigned points are spent when it is obtained. */
+/** +1 / +10 / +100 / refund controls; a target's assigned points are spent when it is obtained. */
 export function XpControl({entry,inventory,onAssign,label}:{entry:DrawResult;inventory:PlayerInventory;onAssign:AssignXp;label:string}){
- const k=inventory.xp.assigned[xpKey(entry)]??0,can=canAssignXp(entry,inventory)&&inventory.xp.available>0&&k<MAX_XP_PER_TARGET;
- return <div className="flex flex-wrap items-center gap-1" role="group" aria-label={`Punti esperienza per ${label}`}><span className="mr-1 text-xs tabular-nums">XP +{k}%</span><Button size="sm" variant="outline" disabled={!can} onClick={()=>onAssign(entry,1)} aria-label={`Assegna 1 XP a ${label}`}>+1</Button><Button size="sm" variant="outline" disabled={!can} onClick={()=>onAssign(entry,10)} aria-label={`Assegna 10 XP a ${label}`}>+10</Button><Button size="sm" variant="ghost" disabled={!k} onClick={()=>onAssign(entry,-k)} aria-label={`Rimborsa XP di ${label}`}>Rimborsa</Button></div>;
+ const k=inventory.xp.assigned[xpKey(entry)]??0,cap=xpForGuarantee(entry.rarityTier),can=canAssignXp(entry,inventory)&&inventory.xp.available>0&&k<cap;
+ return <div className="flex flex-wrap items-center gap-1" role="group" aria-label={`Punti esperienza per ${label}`}><span className="mr-1 text-xs tabular-nums">XP {k}/{cap}</span><Button size="sm" variant="outline" disabled={!can} onClick={()=>onAssign(entry,1)} aria-label={`Assegna 1 XP a ${label}`}>+1</Button><Button size="sm" variant="outline" disabled={!can} onClick={()=>onAssign(entry,10)} aria-label={`Assegna 10 XP a ${label}`}>+10</Button><Button size="sm" variant="outline" disabled={!can} onClick={()=>onAssign(entry,100)} aria-label={`Assegna 100 XP a ${label}`}>+100</Button><Button size="sm" variant="ghost" disabled={!k} onClick={()=>onAssign(entry,-k)} aria-label={`Rimborsa XP di ${label}`}>Rimborsa</Button></div>;
 }
 export function BallInventory({inventory,onToggle,onAssign}:{inventory:PlayerInventory;onToggle:(id:string)=>void;onAssign:AssignXp}){
  const [ownedOnly,setOwnedOnly]=useState(false);

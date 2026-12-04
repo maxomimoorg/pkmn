@@ -39,7 +39,7 @@ use the editor.
 - Mixed player draws allocate 80% to Pokémon, 10% to evolution items and 10% to balls; legacy stateless mixed draws retain 80/20 compatibility.
 
 - Ball affinities must stay selective (never a uniform multiplier on the whole pool): with no-duplicates, uniform boosts cancel out after normalisation.
-- XP-boosted chance is shown as P = XP + (1 − XP) × Ppool, matching the XP roll that runs before the weighted pick.
+- XP-boosted chance is P = K + (1 − K) × Ppool with K = XP/100 × M(tier): M decreases linearly over RARITY_TIERS so only common reaches 100% at 100 XP; shown unrounded so the UI matches the roll.
 - src/lib/pokemon/index.ts is headless only (no components); visual components are exported from src/components/pokemon/index.ts, so the engine can be reused without React UI.
 - Always show `displayNameIt` in the UI; names come from scripts/add-display-names.py, with forms PokeAPI leaves unnamed listed explicitly in its OVERRIDES table (never guessed by the fallback).
 - PokedexIcon frames are local files public/pokedex-frame-{1,2}.png, animated with the CSS `pokedex-blink` keyframes (steps(1)) in styles.css.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import data from "@/lib/pokemon/pokemon-index.json";
-import { BALLS, ITEMS, assignXp, decodeInventory, drawWithInventory, emptyInventory, getAffinityMultiplier, getDynamicPool, missingRequirements, refundXp, xpForResult, type PlayerInventory, type PokemonIndex } from "@/lib/pokemon";
+import { BALLS, ITEMS, assignXp, decodeInventory, drawWithInventory, emptyInventory, getAffinityMultiplier, getDynamicPool, missingRequirements, refundXp, xpForResult, xpRollChance, getEffectiveProbability, xpForGuarantee, xpKey, XP_TIER_MULTIPLIER, RARITY_TIERS, isItemEntry, type PlayerInventory, type PokemonIndex } from "@/lib/pokemon";
 
 const idx = data as unknown as PokemonIndex;
 const byId = new Map(idx.entries.map((e) => [e.id, e]));
@@ -84,13 +84,15 @@ describe("XP", () => {
     const r = drawWithInventory(idx.entries, inv(), { mode: "balls", count: 10 });
     expect(r.inventory.xp.available).toBe(r.receipts.reduce((s, x) => s + x.earnedXp, 0));
   });
-  it("assign is capped by available points and 100 per target, refund restores", () => {
+  it("assign is capped by available points and the target's rarity requirement; refund restores", () => {
     const v = inv({ xp: { available: 150, assigned: {}, totalEarned: 150 } });
     const a = assignXp(v, ball("net-ball"), 10);
     expect(a.xp.available).toBe(140);
     expect(a.xp.assigned["ball:net-ball"]).toBe(10);
     expect(refundXp(a, ball("net-ball")).xp.available).toBe(150);
-    expect(assignXp(v, ball("net-ball"), 500).xp.assigned["ball:net-ball"]).toBe(100);
+    expect(assignXp(v, ball("net-ball"), 500).xp.assigned["ball:net-ball"]).toBe(150);
+    expect(assignXp(inv({ xp: { available: 1000, assigned: {}, totalEarned: 1000 } }), ball("net-ball"), 500).xp.assigned["ball:net-ball"]).toBe(200);
+    expect(assignXp(inv({ xp: { available: 1000, assigned: {}, totalEarned: 1000 } }), ball("poke-ball"), 500).xp.assigned["ball:poke-ball"]).toBe(100);
     expect(assignXp(inv({ xp: { available: 5, assigned: {}, totalEarned: 5 } }), ball("net-ball"), 10).xp.assigned["ball:net-ball"]).toBe(5);
   });
   it("cannot assign to owned or locked Pokémon", () => {
@@ -98,16 +100,85 @@ describe("XP", () => {
     expect(assignXp(v, get("bulbasaur"), 5).xp.available).toBe(10);
     expect(assignXp(v, get("venusaur"), 5).xp.available).toBe(10);
   });
-  it("100 points guarantee the target and are spent", () => {
-    const v = assignXp(inv({ xp: { available: 100, assigned: {}, totalEarned: 100 } }), item("dawn-stone"), 100);
+  it("100 points guarantee a common target and are spent", () => {
+    const commonItem = ITEMS.find((i) => i.rarityTier === "common")!;
+    const v = assignXp(inv({ xp: { available: 100, assigned: {}, totalEarned: 100 } }), commonItem, 100);
     const r = drawWithInventory(idx.entries, v, { mode: "items", count: 1 }, () => 0.999);
-    expect(r.receipts[0]!.result.id).toBe("dawn-stone");
+    expect(r.receipts[0]!.result.id).toBe(commonItem.id);
     expect(r.receipts[0]!.xpTargetHit).toBe(true);
-    expect(r.inventory.xp.assigned["item:dawn-stone"]).toBeUndefined();
+    expect(r.inventory.xp.assigned[`item:${commonItem.id}`]).toBeUndefined();
   });
   it("v1 saves load with zero XP and invalid XP keys are dropped", () => {
     expect(decodeInventory(JSON.stringify({ version: 1, inventory: { collection: ["bulbasaur"] } }), idx.entries).xp.available).toBe(0);
     const d = decodeInventory(JSON.stringify({ version: 2, inventory: { xp: { available: 3, totalEarned: 3, assigned: { "ball:net-ball": 4, "x:hack": 9 } } } }), idx.entries);
     expect(d.xp.assigned).toEqual({ "ball:net-ball": 4 });
+  });
+});
+
+describe("XP efficacy by rarity tier", () => {
+  const xpInv = (target: Parameters<typeof assignXp>[1], extra: Partial<PlayerInventory> = {}) => {
+    const required = xpForGuarantee(target.rarityTier);
+    return assignXp(inv({ ...extra, xp: { available: required, assigned: {}, totalEarned: required } }), target, required);
+  };
+  it("100 XP on a common is a guaranteed hit", () => {
+    expect(xpForGuarantee("common")).toBe(100);
+    expect(xpRollChance(100, "common")).toBe(1);
+    expect(getEffectiveProbability(0.3, 100, "common")).toBe(100);
+    const common = idx.entries.find((e) => e.rarityTier === "common" && inPool(inv(), e.id))!;
+    const r = drawWithInventory(idx.entries, xpInv(common), { mode: "pokemon", count: 1 }, () => 0.9999);
+    expect(r.receipts[0]!.result.id).toBe(common.id);
+    expect(r.receipts[0]!.xpTargetHit).toBe(true);
+  });
+  it("each higher rarity needs exactly 100 more XP for a guaranteed hit", () => {
+    expect(RARITY_TIERS.map(xpForGuarantee)).toEqual([100, 200, 300, 400, 500, 600]);
+    for (const tier of RARITY_TIERS) expect(xpRollChance(xpForGuarantee(tier), tier)).toBe(1);
+  });
+  it("100 XP is worth 50% on uncommon and one sixth on mythical, unrounded", () => {
+    expect(XP_TIER_MULTIPLIER.uncommon).toBe(1 / 2);
+    expect(XP_TIER_MULTIPLIER.mythical).toBe(1 / 6);
+    expect(getEffectiveProbability(0, 100, "uncommon")).toBe(50);
+    const k = 150 / 300;
+    expect(getEffectiveProbability(2.5, 150, "rare")).toBe((k + (1 - k) * 0.025) * 100);
+    const sorted = RARITY_TIERS.map((t) => xpRollChance(100, t));
+    for (let i = 1; i < sorted.length; i++) expect(sorted[i]!).toBeLessThan(sorted[i - 1]!);
+  });
+  it("a Pokémon accepts all the XP required by its rarity and spends them on a guaranteed hit", () => {
+    const unc = idx.entries.find((e) => e.rarityTier === "uncommon" && inPool(inv(), e.id))!;
+    const assigned = xpInv(unc);
+    expect(assigned.xp.assigned[xpKey(unc)]).toBe(200);
+    const r = drawWithInventory(idx.entries, assigned, { mode: "pokemon", count: 1 }, () => 0.9999);
+    expect(r.receipts[0]!.result.id).toBe(unc.id);
+    expect(r.receipts[0]!.consumedXp).toBe(200);
+  });
+  it("an uncommon XP target misses when the roll exceeds its scaled chance", () => {
+    const unc = idx.entries.find((e) => e.rarityTier === "uncommon" && inPool(inv(), e.id))!;
+    const v = assignXp(inv({ xp: { available: 100, assigned: {}, totalEarned: 100 } }), unc, 100);
+    const rolls = [0.6, 0.5];
+    const r = drawWithInventory(idx.entries, v, { mode: "pokemon", count: 1 }, () => rolls.shift() ?? 0.5);
+    expect(r.receipts[0]!.xpTargetHit).toBeUndefined();
+  });
+  it("saved XP is clamped to the new per-tier cap instead of 100", () => {
+    const d = decodeInventory(JSON.stringify({ version: 2, inventory: { xp: { available: 0, totalEarned: 900, assigned: { "ball:net-ball": 250, "ball:master-ball": 900 } } } }), idx.entries);
+    expect(d.xp.assigned).toEqual({ "ball:net-ball": 200, "ball:master-ball": 400 });
+  });
+});
+
+describe("single draw", () => {
+  it("yields one receipt, consumes the matching ball and grants XP", () => {
+    const v = inv({ balls: { "great-ball": { qty: 2, isActive: true } } });
+    const target = getDynamicPool(idx.entries, v).find((c) => c.effectiveBalls.includes("great-ball"));
+    const start = target ? assignXp({ ...v, xp: { available: 100, assigned: {}, totalEarned: 100 } }, target.entry, 100) : v;
+    const r = drawWithInventory(idx.entries, start, { mode: "pokemon", count: 1 }, () => 0);
+    expect(r.receipts).toHaveLength(1);
+    expect(r.inventory.collection).toHaveLength(1);
+    expect(r.inventory.xp.totalEarned).toBe(start.xp.totalEarned + r.receipts[0]!.earnedXp);
+    if (target) expect(r.inventory.balls["great-ball"]!.qty).toBe(1);
+  });
+  it("respects each mode with count 1", () => {
+    for (const mode of ["pokemon", "items", "balls", "mixed"] as const) {
+      const r = drawWithInventory(idx.entries, inv(), { mode, count: 1 }, () => 0.5);
+      expect(r.receipts, mode).toHaveLength(1);
+    }
+    expect(isItemEntry(drawWithInventory(idx.entries, inv(), { mode: "mixed", count: 1 }, () => 0.85).receipts[0]!.result)).toBe(true);
   });
 });

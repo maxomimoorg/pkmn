@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import data from "@/lib/pokemon/pokemon-index.json";
-import { ITEMS, ITEM_EVOLUTIONS, getRandomDraw, getRandomItemByRarity, isItemEntry, type PokemonIndex } from "@/lib/pokemon";
+import { ITEMS, ITEM_EVOLUTIONS, getRandomDraw, getRandomItemByRarity, isItemEntry, isBallEntry, drawWithInventory, emptyInventory, type PokemonIndex } from "@/lib/pokemon";
 
 const idx = data as unknown as PokemonIndex;
 const byId = new Map(idx.entries.map((e) => [e.id, e]));
@@ -56,5 +56,21 @@ describe("kinship of branched evolutions", () => {
   });
   it("applin line reaches fase2", () => {
     expect(byId.get("applin")?.kinship?.maxLineStage).toBe("fase2");
+  });
+});
+
+describe("single draw quotas", () => {
+  it("count 1 in mixed mode keeps the 80/10/10 split", () => {
+    const rng = seeded(7), n = 3000, kinds = { pokemon: 0, items: 0, balls: 0 };
+    for (let i = 0; i < n; i++) {
+      const r = drawWithInventory(idx.entries, emptyInventory(), { mode: "mixed", count: 1 }, rng).receipts[0]!.result;
+      kinds[isItemEntry(r) ? "items" : isBallEntry(r) ? "balls" : "pokemon"]++;
+    }
+    expect(kinds.pokemon / n).toBeCloseTo(0.8, 1);
+    expect(kinds.items / n).toBeCloseTo(0.1, 1);
+    expect(kinds.balls / n).toBeCloseTo(0.1, 1);
+  });
+  it("getRandomDraw honours count 1", () => {
+    expect(getRandomDraw(idx.entries, ITEMS, { mode: "pokemon", count: 1 }, seeded(3))).toHaveLength(1);
   });
 });

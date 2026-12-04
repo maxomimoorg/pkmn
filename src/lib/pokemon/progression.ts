@@ -1,5 +1,5 @@
 import { RARITY_TIERS } from './types';
-import type { BallEntry, DrawMode, DrawResult, PlayerInventory, PokemonEntry, PokemonFilterOptions } from './types';
+import type { RarityTier, BallEntry, DrawMode, DrawResult, PlayerInventory, PokemonEntry, PokemonFilterOptions } from './types';
 import { BALLS, PARK_BALL_XP_MULTIPLIER, collectionMeanRank, getAffinityMultiplier, isBallEntry } from './balls';
 import { ITEMS, requiredItemFor } from './items';
 import { filterPokemon, getRandomItemByRarity, isItemEntry } from './utils';
@@ -47,24 +47,38 @@ export interface SessionDraw { inventory:PlayerInventory; receipts:DrawReceipt[]
 /** 1 XP for common, +1 per higher rarity tier. */
 export function xpForResult(e:DrawResult):number{const i=e.rarityTier?RARITY_TIERS.indexOf(e.rarityTier):0;return Math.max(0,i)+1;}
 export const xpKey=(e:DrawResult)=>`${isBallEntry(e)?'ball':isItemEntry(e)?'item':'pokemon'}:${e.id}`;
-export const MAX_XP_PER_TARGET=100;
+export const XP_PER_RARITY_STEP=100;
+/** XP needed for a guaranteed roll: common 100, then +100 for each higher rarity tier. */
+export function xpForGuarantee(tier:RarityTier|null|undefined):number{
+ const index=tier?RARITY_TIERS.indexOf(tier):0;
+ return XP_PER_RARITY_STEP*(Math.max(0,index)+1);
+}
+export const MAX_XP_PER_TARGET=xpForGuarantee('mythical');
 /** Pokémon targets must be obtainable (not owned, requirements met); items and balls always are. */
 export function canAssignXp(e:DrawResult,inventory:PlayerInventory):boolean{
  if(isBallEntry(e)||isItemEntry(e))return true;
  return e.dropRatePercent>0&&!inventory.collection.includes(e.id)&&missingRequirements(e,inventory).length===0;
 }
-/** delta>0 assigns, delta<0 refunds unspent points; clamped to available points and 0–100 per target. */
+/** delta>0 assigns, delta<0 refunds unspent points; clamped to available points and the target's rarity cap. */
 export function assignXp(inventory:PlayerInventory,e:DrawResult,delta:number):PlayerInventory{
  const key=xpKey(e),cur=inventory.xp.assigned[key]??0;
  if(delta>0&&!canAssignXp(e,inventory))return inventory;
- const next=Math.max(0,Math.min(MAX_XP_PER_TARGET,cur+Math.min(delta,inventory.xp.available)));
+ const next=Math.max(0,Math.min(xpForGuarantee(e.rarityTier),cur+Math.min(delta,inventory.xp.available)));
  if(next===cur)return inventory;
  const assigned={...inventory.xp.assigned};if(next)assigned[key]=next;else delete assigned[key];
  return {...inventory,xp:{...inventory.xp,available:inventory.xp.available-(next-cur),assigned}};
 }
-/** Single-draw chance with an XP target: the K% roll first, then the weighted pool. */
-export function getEffectiveProbability(poolProbabilityPercent:number,assignedXp:number):number{
- const k=Math.max(0,Math.min(MAX_XP_PER_TARGET,assignedXp))/100;
+/** XP efficacy: 100% at 100 / 200 / 300 / 400 / 500 / 600 XP by ascending rarity tier. */
+export const XP_TIER_MULTIPLIER:Record<RarityTier,number>=Object.fromEntries(RARITY_TIERS.map((t,i)=>[t,1/(i+1)])) as Record<RarityTier,number>;
+export function xpTierMultiplier(tier:RarityTier|null|undefined):number{return tier?XP_TIER_MULTIPLIER[tier]:1;}
+/** K_tier = assigned XP / XP required for a guaranteed roll at that tier. */
+export function xpRollChance(assignedXp:number,tier:RarityTier|null|undefined):number{
+ const required=xpForGuarantee(tier);
+ return Math.max(0,Math.min(required,assignedXp))/required;
+}
+/** Single-draw chance with an XP target: P = K_tier + (1 − K_tier) × Ppool, unrounded. */
+export function getEffectiveProbability(poolProbabilityPercent:number,assignedXp:number,tier:RarityTier|null='common'):number{
+ const k=xpRollChance(assignedXp,tier);
  return (k+(1-k)*poolProbabilityPercent/100)*100;
 }
 /** Returns every assigned point to the available balance. */
@@ -78,7 +92,7 @@ function cloneInventory(v:PlayerInventory):PlayerInventory{return {balls:Object.
 /** Each XP target of this kind gets a K% roll (K = assigned points), highest first, before the weighted pick. */
 function xpRoll<T extends DrawResult>(candidates:T[],inventory:PlayerInventory,rng:()=>number):T|undefined{
  const targets=candidates.map(c=>({c,k:inventory.xp.assigned[xpKey(c)]??0})).filter(t=>t.k>0).sort((a,b)=>b.k-a.k);
- for(const t of targets)if(rng()<t.k/100)return t.c;
+ for(const t of targets)if(rng()<xpRollChance(t.k,t.c.rarityTier))return t.c;
  return undefined;
 }
 export function drawWithInventory(entries:PokemonEntry[], initial:PlayerInventory, options:{mode:DrawMode;count?:number;filter?:PokemonFilterOptions}, rng:()=>number=Math.random):SessionDraw{
@@ -129,8 +143,8 @@ export function decodeInventory(raw:string|null, entries:PokemonEntry[]):PlayerI
   // Version 1 saves have no XP and start at zero.
   if('xp'in v&&v.xp&&typeof v.xp==='object'){
    const x=v.xp as Record<string,unknown>;inventory.xp.available=qty(x['available']);inventory.xp.totalEarned=qty(x['totalEarned']);
-   const valid=new Set([...entries.map(e=>`pokemon:${e.id}`),...ITEMS.map(i=>`item:${i.id}`),...BALLS.map(b=>`ball:${b.id}`)]);
-   if(x['assigned']&&typeof x['assigned']==='object')for(const [k,n] of Object.entries(x['assigned'] as Record<string,unknown>)){const q=Math.min(MAX_XP_PER_TARGET,qty(n));if(q&&valid.has(k))inventory.xp.assigned[k]=q;}
+    const valid=new Map<string,RarityTier|null>([...entries.map(e=>[`pokemon:${e.id}`,e.rarityTier] as const),...ITEMS.map(i=>[`item:${i.id}`,i.rarityTier] as const),...BALLS.map(b=>[`ball:${b.id}`,b.rarityTier] as const)]);
+    if(x['assigned']&&typeof x['assigned']==='object')for(const [k,n] of Object.entries(x['assigned'] as Record<string,unknown>)){const cap=valid.has(k)?xpForGuarantee(valid.get(k)):0,q=Math.min(cap,qty(n));if(q)inventory.xp.assigned[k]=q;}
   }
  }catch{/* Recover a corrupt save without crashing. */}
  return inventory;

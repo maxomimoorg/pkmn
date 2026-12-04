@@ -125,7 +125,7 @@ export interface PlayerInventory {
   items: Record<string, number>;
   collection: string[];
   pokemonDraws: number;
-  /** XP points: assigned keys are `pokemon:<id>`, `item:<id>` or `ball:<id>`, each 1–100. */
+  /** XP points: assigned keys are `pokemon:<id>`, `item:<id>` or `ball:<id>`; each target's cap is 100 × its rarity rank. */
   xp: { available: number; assigned: Record<string, number>; totalEarned: number };
 }
 export type DrawResult = PokemonEntry | ItemEntry | BallEntry;
