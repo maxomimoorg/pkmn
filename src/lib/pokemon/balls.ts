@@ -21,15 +21,15 @@ const RAW: RawBall[] = [
  ['lure-ball','Lure Ball','Esca Ball','specialized','uncommon',35,'Acqua · ×3'],
  ['friend-ball','Friend Ball','Amico Ball','tactical','uncommon',30,'Baby o Base · ×2'],
  ['nest-ball','Nest Ball','Minor Ball','tactical','common',18,'Solo Baby · ×3'],
- ['quick-ball','Quick Ball','Rapida Ball','tactical','uncommon',36,'Specie non ancora possedute · ×2'],
- ['timer-ball','Timer Ball','Timer Ball','tactical','rare',50,'Tutti: ×(1 + min(3, catture precedenti / 10))'],
+ ['quick-ball','Quick Ball','Rapida Ball','tactical','uncommon',36,'Velocità base ≥100 · ×3,5'],
+ ['timer-ball','Timer Ball','Timer Ball','tactical','rare',50,'Rari ×(1 + min(2, catture/20)) · Ultra rari ×(1 + min(3, catture/15))'],
  ['repeat-ball','Repeat Ball','Bis Ball','tactical','uncommon',30,'Tipi elementali già presenti in collezione · ×3'],
  ['luxury-ball','Luxury Ball','Chic Ball','tactical','rare',58,'Ultra rari · ×3'],
  ['heal-ball','Heal Ball','Cura Ball','tactical','common',16,'Folletto / Psico · ×2'],
  ['dream-ball','Dream Ball','Dream Ball','tactical','rare',60,'Psico / Spettro · ×3'],
  ['beast-ball','Beast Ball','UC Ball','exclusive','ultra-rare',90,'Ultracreature · ×5; altri · ×0,1'],
  ['cherish-ball','Cherish Ball','Pregio Ball','exclusive','ultra-rare',95,'Misteriosi o status speciale · ×5'],
- ['park-ball','Park Ball','Parco Ball','exclusive','ultra-rare',85,'Già posseduti · ×4'],
+ ['park-ball','Park Ball','Parco Ball','exclusive','ultra-rare',85,'Stessa linea evolutiva di un posseduto · ×3; se consumata, XP della cattura ×2'],
  ['strange-ball','Strange Ball','Strange Ball','exclusive','ultra-rare',88,'Forme alternative · ×3'],
  ['lapoke-ball','Poké Ball (Hisui)','Poké Ball (Hisui)','hisui','common',14,'Base comuni · ×1,5 (esclusi Baby)'],
  ['lagreat-ball','Great Ball (Hisui)','Mega Ball (Hisui)','hisui','uncommon',30,'Fase 1 · ×2'],
@@ -61,6 +61,16 @@ export function ownedTypes(inventory: PlayerInventory, byId?: Map<string,Pokemon
  for(const id of inventory.collection)for(const t of byId.get(id)?.types??[])out.add(t);
  return out;
 }
+/** Park Ball rule: the species' line (baseLineId) or direct pre-evolution is already owned. */
+export function sharesOwnedLine(p: PokemonEntry, inventory: PlayerInventory, byId?: Map<string,PokemonEntry>): boolean {
+ const owned=new Set(inventory.collection);
+ if(p.evolvesFromId&&owned.has(p.evolvesFromId))return true;
+ if(owned.has(p.baseLineId)&&p.baseLineId!==p.id)return true;
+ if(!byId)return false;
+ for(const id of owned){const o=byId.get(id);if(o&&o.id!==p.id&&o.baseLineId===p.baseLineId)return true;}
+ return false;
+}
+export const PARK_BALL_XP_MULTIPLIER=2;
 export function getAffinityMultiplier(ball: BallEntry | string, p: PokemonEntry, inventory: PlayerInventory, meanRank=0, entriesById?: Map<string,PokemonEntry>): number {
  const id=typeof ball==='string'?ball:ball.id;
  const stage=p.kinship?.stage;
@@ -91,15 +101,15 @@ export function getAffinityMultiplier(ball: BallEntry | string, p: PokemonEntry,
  case 'level-ball':{const diff=meanRank-(p.kinship?.rank??0);return diff>=2?4:diff>=1?2.5:diff>=0.5?1.5:1;}
  case 'lure-ball':return type('water')?3:1;
  case 'friend-ball':return stage==='base'||stage==='baby'?2:1;
- case 'quick-ball':return inventory.collection.includes(p.id)?1:2;
- case 'timer-ball':return 1+Math.min(3,inventory.pokemonDraws/10);
+ case 'quick-ball':return (p.baseSpeed??0)>=100?3.5:1;
+ case 'timer-ball':return p.rarityTier==='rare'?1+Math.min(2,inventory.pokemonDraws/20):p.rarityTier==='ultra-rare'?1+Math.min(3,inventory.pokemonDraws/15):1;
  case 'repeat-ball':return p.types.some(t=>ownedTypes(inventory,entriesById).has(t))?3:1;
  case 'luxury-ball':return p.rarityTier==='ultra-rare'?3:1;
  case 'heal-ball':return type('fairy','psychic')?2:1;
  case 'dream-ball':return type('psychic','ghost')?3:1;
  case 'beast-ball':return p.status==='ultra-beast'?5:0.1;
  case 'cherish-ball':return p.rarityTier==='mythical'||p.status==='special'?5:1;
- case 'park-ball':return inventory.collection.includes(p.id)?4:1;
+ case 'park-ball':return sharesOwnedLine(p,inventory,entriesById)?3:1;
  case 'strange-ball':return p.kinship?.isAlternativeForm?3:1;
  case 'laheavy-ball':return (p.weightKg??0)>=100?2:1;
  case 'laleaden-ball':return (p.weightKg??0)>=200?3:1;

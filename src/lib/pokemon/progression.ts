@@ -1,6 +1,6 @@
 import { RARITY_TIERS } from './types';
 import type { BallEntry, DrawMode, DrawResult, PlayerInventory, PokemonEntry, PokemonFilterOptions } from './types';
-import { BALLS, collectionMeanRank, getAffinityMultiplier, isBallEntry } from './balls';
+import { BALLS, PARK_BALL_XP_MULTIPLIER, collectionMeanRank, getAffinityMultiplier, isBallEntry } from './balls';
 import { ITEMS, requiredItemFor } from './items';
 import { filterPokemon, getRandomItemByRarity, isItemEntry } from './utils';
 
@@ -62,6 +62,17 @@ export function assignXp(inventory:PlayerInventory,e:DrawResult,delta:number):Pl
  const assigned={...inventory.xp.assigned};if(next)assigned[key]=next;else delete assigned[key];
  return {...inventory,xp:{...inventory.xp,available:inventory.xp.available-(next-cur),assigned}};
 }
+/** Single-draw chance with an XP target: the K% roll first, then the weighted pool. */
+export function getEffectiveProbability(poolProbabilityPercent:number,assignedXp:number):number{
+ const k=Math.max(0,Math.min(MAX_XP_PER_TARGET,assignedXp))/100;
+ return (k+(1-k)*poolProbabilityPercent/100)*100;
+}
+/** Returns every assigned point to the available balance. */
+export function refundAllXp(inventory:PlayerInventory):PlayerInventory{
+ const back=Object.values(inventory.xp.assigned).reduce((s,n)=>s+n,0);
+ if(!back)return inventory;
+ return {...inventory,xp:{...inventory.xp,available:inventory.xp.available+back,assigned:{}}};
+}
 export const refundXp=(inventory:PlayerInventory,e:DrawResult)=>assignXp(inventory,e,-(inventory.xp.assigned[xpKey(e)]??0));
 function cloneInventory(v:PlayerInventory):PlayerInventory{return {balls:Object.fromEntries(Object.entries(v.balls).map(([id,b])=>[id,{...b}])),items:{...v.items},collection:[...v.collection],pokemonDraws:v.pokemonDraws,xp:{...v.xp,assigned:{...v.xp.assigned}}};}
 /** Each XP target of this kind gets a K% roll (K = assigned points), highest first, before the weighted pick. */
@@ -75,7 +86,7 @@ export function drawWithInventory(entries:PokemonEntry[], initial:PlayerInventor
  const receipts:DrawReceipt[]=[];
  const obtain=(r:DrawResult,receipt:Omit<DrawReceipt,'earnedXp'|'result'>,hit:boolean)=>{
   const key=xpKey(r),spent=inventory.xp.assigned[key]??0;delete inventory.xp.assigned[key];
-  const earned=xpForResult(r);inventory.xp.available+=earned;inventory.xp.totalEarned+=earned;
+  const earned=xpForResult(r)*(receipt.consumedBalls.includes('park-ball')?PARK_BALL_XP_MULTIPLIER:1);inventory.xp.available+=earned;inventory.xp.totalEarned+=earned;
   receipts.push({result:r,...receipt,earnedXp:earned,...(spent?{consumedXp:spent}:{}),...(hit?{xpTargetHit:true}:{})});
  };
  for(let i=0;i<(options.count??10);i++){

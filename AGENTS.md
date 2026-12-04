@@ -37,3 +37,6 @@ use the editor.
 - Use drawWithInventory for player draws: gate first, combine affinities in log-space, then apply consumption per slot against the updated inventory. Keep getRandomDraw as a stateless backward-compatible utility.
 - Persist the standalone player's inventory with a versioned, validated browser-local save after hydration; no hosted service is required for this offline module.
 - Mixed player draws allocate 80% to Pokémon, 10% to evolution items and 10% to balls; legacy stateless mixed draws retain 80/20 compatibility.
+
+- Ball affinities must stay selective (never a uniform multiplier on the whole pool): with no-duplicates, uniform boosts cancel out after normalisation.
+- XP-boosted chance is shown as P = XP + (1 − XP) × Ppool, matching the XP roll that runs before the weighted pick.
