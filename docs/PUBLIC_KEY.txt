@@ -1,0 +1,1 @@
+UNSET — run `node scripts/generate-signing-key.mjs` and commit the printed public key here.

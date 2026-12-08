@@ -1,0 +1,308 @@
+/*
+ * Tailwind v4 entry: config lives here, with no tailwind.config.js or PostCSS plugin.
+ * - Keep every @import in this top block, above @theme and the rest of the file. Install an
+ *   npm package before @importing its CSS. Never @import a remote URL (web fonts, CDN CSS): the
+ *   build resolves @import from the filesystem. Load those with a <link> in the head() of
+ *   src/routes/__root.tsx and name the family in a --font-* token in @theme inline below.
+ */
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Design system definition.
+ *
+ * The design lives in this file: oklch color tokens on the shadcn variables
+ * (--background, --foreground, --primary, --secondary, --muted, --accent, ...) plus
+ * new tokens as needed, font tokens, and custom styles and animations.
+ *
+ * The @theme inline block maps CSS custom properties to Tailwind utility
+ * classes (e.g. --color-primary -> bg-primary, text-primary).
+ *
+ * The :root and .dark blocks define the actual color values using oklch.
+ * All colors MUST use oklch format.
+ *
+ * To add a new semantic color:
+ * 1. Add the variable to :root (light value) and .dark (dark value)
+ * 2. Register it in @theme inline as --color-<name>: var(--<name>)
+ */
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --font-retro: "Silkscreen", ui-monospace, monospace;
+  --color-background: var(--background);
+  --color-gba-red: var(--gba-red);
+  --color-gba-hp: var(--gba-hp);
+  --color-gba-gold: var(--gba-gold);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-shade: var(--shade);
+}
+
+:root {
+  --radius: 0rem;
+  --background: oklch(0.92 0.02 240);
+  --foreground: oklch(0.18 0.02 260);
+  --card: oklch(0.98 0.01 90);
+  --card-foreground: oklch(0.18 0.02 260);
+  --popover: oklch(0.98 0.01 90);
+  --popover-foreground: oklch(0.18 0.02 260);
+  --primary: oklch(0.58 0.22 25);
+  --primary-foreground: oklch(0.99 0.01 90);
+  --secondary: oklch(0.88 0.03 240);
+  --secondary-foreground: oklch(0.18 0.02 260);
+  --muted: oklch(0.9 0.015 240);
+  --muted-foreground: oklch(0.38 0.03 260);
+  --accent: oklch(0.78 0.16 85);
+  --accent-foreground: oklch(0.2 0.03 85);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.984 0.003 247.858);
+  --border: oklch(0.20 0.03 260);
+  --input: oklch(0.20 0.03 260);
+  --ring: oklch(0.78 0.16 85);
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --sidebar: oklch(0.984 0.003 247.858);
+  --sidebar-foreground: oklch(0.129 0.042 264.695);
+  --sidebar-primary: oklch(0.208 0.042 265.755);
+  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
+  --sidebar-accent: oklch(0.968 0.007 247.896);
+  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
+  --sidebar-border: oklch(0.929 0.013 255.508);
+  --sidebar-ring: oklch(0.704 0.04 256.788);
+  --shade: oklch(0.12 0.01 260);
+  --rarity-common: oklch(0.78 0.01 260);
+  --rarity-uncommon: oklch(0.72 0.17 160);
+  --rarity-rare: oklch(0.66 0.17 240);
+  --rarity-ultra-rare: oklch(0.63 0.22 300);
+  --rarity-legendary: oklch(0.82 0.16 85);
+  --rarity-mythical: oklch(0.7 0.21 350);
+  --rarity-label: oklch(0.16 0.01 260);
+  --gba-red: oklch(0.58 0.22 25);
+  --gba-hp: oklch(0.68 0.20 145);
+  --gba-gold: oklch(0.78 0.16 85);
+  --gba-frame: oklch(0.20 0.03 260);
+  --gba-inner: oklch(1 0 0);
+  --gba-shadow: oklch(0.20 0.03 260 / 45%);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.14 0.02 260);
+  --foreground: oklch(0.96 0.02 90);
+  --card: oklch(0.20 0.02 260);
+  --card-foreground: oklch(0.96 0.02 90);
+  --popover: oklch(0.20 0.02 260);
+  --popover-foreground: oklch(0.96 0.02 90);
+  --primary: oklch(0.68 0.22 25);
+  --primary-foreground: oklch(0.99 0.01 90);
+  --secondary: oklch(0.27 0.03 260);
+  --secondary-foreground: oklch(0.96 0.02 90);
+  --muted: oklch(0.24 0.02 260);
+  --muted-foreground: oklch(0.78 0.03 230);
+  --accent: oklch(0.85 0.17 90);
+  --accent-foreground: oklch(0.18 0.03 85);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(0.984 0.003 247.858);
+  --border: oklch(0.08 0.02 260);
+  --input: oklch(0.08 0.02 260);
+  --ring: oklch(0.85 0.17 90);
+  --shade: oklch(0.08 0.01 260);
+  --chart-1: oklch(0.488 0.243 264.376);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+  --sidebar: oklch(0.21 0.014 260);
+  --sidebar-foreground: oklch(0.96 0.005 260);
+  --sidebar-primary: oklch(0.66 0.21 27);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: oklch(0.28 0.016 260);
+  --sidebar-accent-foreground: oklch(0.96 0.005 260);
+  --sidebar-border: oklch(1 0 0 / 14%);
+  --sidebar-ring: oklch(0.82 0.16 85);
+  --gba-red: oklch(0.68 0.22 25);
+  --gba-hp: oklch(0.82 0.22 150);
+  --gba-gold: oklch(0.85 0.17 90);
+  --gba-frame: oklch(0.08 0.02 260);
+  --gba-inner: oklch(0.80 0.12 220);
+  --gba-shadow: oklch(0 0 0 / 60%);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+  }
+}
+
+/* PokedexIcon: hard two-frame cut, no tweening. */
+@keyframes pokedex-blink {
+  0% { opacity: 0; }
+  50% { opacity: 1; }
+}
+.pokedex-blink {
+  animation: pokedex-blink 800ms steps(1, end) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pokedex-blink { animation: none; opacity: 0; }
+}
+
+/* Collectible shade: the dark veil over unowned / inactive sprites. */
+@utility shade-veil {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  transition: background-color 200ms ease, opacity 200ms ease;
+}
+/* Glow ring for active collectibles. */
+@utility glow-active {
+  box-shadow: 0 0 0 3px var(--gba-gold), 4px 4px 0 3px var(--gba-frame);
+}
+
+.rarity-common { --rarity-color: var(--rarity-common); }
+.rarity-uncommon { --rarity-color: var(--rarity-uncommon); }
+.rarity-rare { --rarity-color: var(--rarity-rare); }
+.rarity-ultra-rare { --rarity-color: var(--rarity-ultra-rare); }
+.rarity-legendary { --rarity-color: var(--rarity-legendary); }
+.rarity-mythical { --rarity-color: var(--rarity-mythical); }
+[class*="rarity-"].ring-2 {
+  --tw-ring-color: var(--rarity-color);
+  filter: drop-shadow(0 0 3px color-mix(in oklab, var(--rarity-color) 30%, transparent));
+}
+.rarity-badge { background: var(--rarity-color); color: var(--rarity-label); }
+@media (prefers-reduced-motion: reduce) {
+  .shade-veil { transition: none; }
+}
+
+/* Gen 3/4 retro UI: hard-edged frames, solid shadows, segmented bars. */
+:root { --retro-edge: oklch(0.3 0.03 260); --retro-hilite: oklch(1 0 0 / 70%); --retro-hp: oklch(0.72 0.19 150); }
+.dark { --retro-edge: oklch(0.05 0.01 260); --retro-hilite: oklch(1 0 0 / 12%); --retro-hp: oklch(0.75 0.19 150); }
+@utility retro-box {
+  border: 2px solid var(--retro-edge);
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 2px var(--retro-hilite), 3px 3px 0 0 var(--retro-edge);
+}
+@utility retro-btn {
+  border: 2px solid var(--retro-edge);
+  box-shadow: inset -2px -2px 0 0 color-mix(in oklab, var(--retro-edge) 25%, transparent), 2px 2px 0 0 var(--retro-edge);
+  &:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: none; }
+}
+@utility retro-flat {
+  border-color: transparent;
+  box-shadow: none;
+}
+@utility retro-bar {
+  background: repeating-linear-gradient(90deg, var(--retro-hp) 0 6px, transparent 6px 8px);
+}
+
+/* ===== GBA restyle (FRLG / Emerald), Day = :root, Night = .dark ===== */
+:root { --retro-edge: var(--gba-frame); --retro-hp: var(--gba-hp); }
+.dark { --retro-edge: var(--gba-frame); --retro-hp: var(--gba-hp); }
+/* Applica il font pixel art a tutto il corpo pagina e agli input */
+body, input, textarea {
+  font-family: var(--font-retro);
+}
+
+.font-retro, h1, h2, h3, button, [role="tab"], [data-slot="badge"], .tabular-nums, label, select {
+  font-family: var(--font-retro);
+  letter-spacing: 0.02em;
+}
+.gba-window {
+  position: relative;
+  background: var(--card);
+  color: var(--card-foreground);
+  border: 3px solid var(--gba-frame);
+  border-radius: 0;
+  box-shadow: inset 0 0 0 2px var(--gba-inner), inset 0 0 0 4px color-mix(in oklab, var(--gba-frame) 18%, transparent), 4px 4px 0 0 var(--gba-shadow);
+}
+@layer components {
+.gba-btn {
+  border: 3px solid var(--gba-frame);
+  border-radius: 0;
+  box-shadow: inset -2px -3px 0 0 color-mix(in oklab, var(--gba-frame) 30%, transparent), inset 2px 2px 0 0 color-mix(in oklab, white 45%, transparent), 3px 3px 0 0 var(--gba-frame);
+  transition: transform 60ms steps(1), box-shadow 60ms steps(1);
+}
+.gba-btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: none; }
+}
+@layer components {
+.gba-field {
+  height: 2.25rem;
+  border: 3px solid var(--gba-frame);
+  border-radius: 0;
+  background: var(--card);
+  color: var(--card-foreground);
+  padding: 0 0.5rem;
+  font-size: 0.75rem;
+  box-shadow: inset 2px 2px 0 0 color-mix(in oklab, var(--gba-frame) 20%, transparent);
+}
+.gba-field:focus-visible { outline: 3px solid var(--gba-gold); outline-offset: 1px; }
+}
+/* Retro ▶ cursor beside the active option */
+.gba-cursor[aria-checked="true"]::before,
+.gba-cursor[aria-pressed="true"]::before,
+.gba-cursor[data-state="active"]::before,
+[role="radio"][aria-checked="true"]::before,
+[role="tab"][data-state="active"]::before {
+  content: "▶";
+  font-family: var(--font-retro);
+  color: var(--gba-red);
+  margin-right: 0.35rem;
+  animation: gba-cursor 900ms steps(1, end) infinite;
+}
+.gba-cursor-abs[aria-checked="true"]::before, .gba-cursor-abs[aria-pressed="true"]::before { position: absolute; left: 0.4rem; top: 0.4rem; margin: 0; }
+@keyframes gba-cursor { 50% { transform: translateX(2px); } }
+@media (prefers-reduced-motion: reduce) { [role="radio"]::before, [role="tab"]::before, .gba-cursor::before { animation: none; } }
+/* Segmented HP/EXP bar */
+.gba-bar { height: 0.85rem; border: 3px solid var(--gba-frame); border-radius: 0; background: color-mix(in oklab, var(--gba-frame) 75%, var(--card)); }
+.gba-bar > * { background: repeating-linear-gradient(90deg, var(--gba-hp) 0 7px, transparent 7px 9px); }
+.dark .gba-bar > * { filter: drop-shadow(0 0 3px var(--gba-hp)); }
+.gba-title { font-family: var(--font-retro); background: var(--gba-red); color: var(--primary-foreground); border-bottom: 3px solid var(--gba-frame); }
+.gba-window.glow-active { border-color: var(--gba-gold); box-shadow: inset 0 0 0 2px var(--gba-inner), 0 0 0 3px var(--gba-frame), 5px 5px 0 2px var(--gba-shadow); }
+.dark .gba-window.glow-active { box-shadow: inset 0 0 0 2px var(--gba-inner), 0 0 0 3px var(--gba-frame), 0 0 12px 2px color-mix(in oklab, var(--gba-gold) 45%, transparent); }

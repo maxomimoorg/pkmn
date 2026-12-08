@@ -1,0 +1,6 @@
+{
+  "source": "https://github.com/PokeAPI/pokeapi/tree/master/data/v2/csv",
+  "canonicalStatFallbacks": [
+    "eevee__partner"
+  ]
+}
