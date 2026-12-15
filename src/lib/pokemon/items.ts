@@ -44,6 +44,9 @@ const RAW: Raw[] = [
   ["auspicious-armor", "Auspicious Armor", "Armatura Fausta", "armor", "ultra-rare", 85],
   ["malicious-armor", "Malicious Armor", "Armatura Infausta", "armor", "ultra-rare", 85],
   ["profs-letter", "Professor's Letter", "Lettera del Professore", "key", "rare", 52],
+  ["ash-cap", "Ash's Cap", "Cappello di Ash", "key", "legendary", 95],
+  ["medal-box", "Medal Box", "Portamedaglie", "key", "uncommon", 30],
+  ["seal-bag", "Seal Bag", "Sacchetto", "key", "rare", 52],
   ["cartridge-kanto", "Kanto Cartridge", "Cartuccia Kanto", "cartridge", "uncommon", 30],
   ["cartridge-johto", "Johto Cartridge", "Cartuccia Johto", "cartridge", "uncommon", 30],
   ["cartridge-hoenn", "Hoenn Cartridge", "Cartuccia Hoenn", "cartridge", "uncommon", 30],
@@ -73,18 +76,44 @@ export type RegionId = (typeof REGIONS)[number]["id"];
 export const cartridgeIdFor = (region: RegionId): string => `cartridge-${region}`;
 
 /**
- * Tier shares for items, mirroring the Pokémon pool's common/uncommon/rare/ultra-rare shares
- * (72.08 / 20.60 / 6.18 / 1.03) renormalized to 100 because items have no legendary/mythical tier.
+ * Pokémon pool tier shares (72.08 / 20.60 / 6.18 / 1.03 / 0.10) that collectibles mirror.
+ * Mythical is left out on purpose: no item or ball uses it.
  */
-export const ITEM_TIER_SHARES_PERCENT: Partial<Record<RarityTier, number>> = (() => {
-  const base = { common: 72.0832, uncommon: 20.5952, rare: 6.1786, "ultra-rare": 1.0298 };
-  const sum = Object.values(base).reduce((s, v) => s + v, 0);
-  return Object.fromEntries(Object.entries(base).map(([k, v]) => [k, (v / sum) * 100]));
-})();
+const BASE_TIER_SHARES: Partial<Record<RarityTier, number>> = {
+  common: 72.0832,
+  uncommon: 20.5952,
+  rare: 6.1786,
+  "ultra-rare": 1.0298,
+  legendary: 0.103,
+};
+
+/** Renormalize used tiers, preserving the confirmed 0.103% legendary share when present. */
+export function tierSharesFor(tiers: Iterable<RarityTier>): Partial<Record<RarityTier, number>> {
+  const used = [...new Set(tiers)];
+  const legendaryShare = used.includes("legendary") ? 0.103 : 0;
+  const otherTiers = used.filter((tier) => tier !== "legendary");
+  const sum = otherTiers.reduce((s, tier) => s + (BASE_TIER_SHARES[tier] ?? 0), 0);
+  return Object.fromEntries(used.map((tier) => [
+    tier,
+    tier === "legendary" ? legendaryShare : sum > 0 ? ((BASE_TIER_SHARES[tier] ?? 0) / sum) * (100 - legendaryShare) : 0,
+  ]));
+}
+
+/** Item shares: includes the legendary tier (Ash's Cap), otherwise it could never be drawn. */
+export const ITEM_TIER_SHARES_PERCENT: Partial<Record<RarityTier, number>> = tierSharesFor(RAW.map((r) => r[4]));
 
 function extraFor(id: string): Pick<ItemEntry, "descriptionIt" | "generation" | "regionIt"> {
   if (id === "profs-letter") {
     return { descriptionIt: "Un invito formale che consente di scegliere o estrarre un Pokémon iniziale" };
+  }
+  if (id === "ash-cap") {
+    return { descriptionIt: "Il berretto di un Allenatore leggendario" };
+  }
+  if (id === "medal-box") {
+    return { descriptionIt: "Una custodia che raccoglie le medaglie di palestra" };
+  }
+  if (id === "seal-bag") {
+    return { descriptionIt: "Un sacchetto che contiene più estrazioni in una volta sola" };
   }
   const region = REGIONS.find((r) => `cartridge-${r.id}` === id);
   if (region === undefined) {

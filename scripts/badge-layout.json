@@ -1,0 +1,10 @@
+{
+  "kanto": {"origin": [60,1071], "entries": [["boulder","Sasso"],["cascade","Cascata"],["thunder","Tuono"],["rainbow","Arcobaleno"],["soul","Anima"],["marsh","Palude"],["volcano","Vulcano"],["earth","Terra"]]},
+  "johto": {"origin": [187,1136], "entries": [["zephyr","Zefiro"],["hive","Alveare"],["plain","Piana"],["fog","Nebbia"],["storm","Tempesta"],["mineral","Minerale"],["glacier","Gelo"],["rising","Levante"]]},
+  "hoenn": {"origin": [60,1136], "entries": [["stone","Pietra"],["knuckle","Pugno"],["dynamo","Dinamo"],["heat","Fiamma"],["balance","Armonia"],["feather","Piuma"],["mind","Mente"],["rain","Pioggia"]]},
+  "sinnoh": {"origin": [314,1136], "entries": [["coal","Carbone"],["forest","Bosco"],["cobble","Ciottolo"],["fen","Acquitrino"],["relic","Vestigia"],["mine","Cava"],["icicle","Ghiacciolo"],["beacon","Faro"]]},
+  "unova": {"origin": [568,1136], "entries": [["trio","Tris"],["basic","Base"],["insect","Scarabeo"],["bolt","Volt"],["quake","Sisma"],["jet","Jet"],["freeze","Stalattite"],["legend","Leggenda"],["toxic","Arsenico",[726,1136]],["wave","Onda",[788,1167]]]},
+  "kalos": {"origin": [822,1071], "entries": [["bug","Insetto"],["cliff","Rupe"],["rumble","Lotta"],["plant","Pianta"],["voltage","Voltaggio"],["fairy","Folletto"],["psychic","Psico"],["iceberg","Iceberg"]]},
+  "galar": {"origin": [949,1071], "entries": [["grass","Erba"],["water","Acqua"],["fire","Fuoco"],["fighting","Lotta"],["fairy","Folletto"],["rock","Roccia"],["dark","Buio"],["dragon","Drago"],["ghost","Spettro",[1169,1071]],["ice","Ghiaccio",[1107,1102]]]},
+  "paldea": {"origin": [822,1136], "entries": [["bug","Coleottero"],["grass","Erba"],["electric","Elettro"],["water","Acqua"],["normal","Normale"],["ghost","Spettro"],["psychic","Psico"],["ice","Ghiaccio"]]}
+}

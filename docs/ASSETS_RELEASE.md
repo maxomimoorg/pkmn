@@ -58,6 +58,8 @@ Le icone degli strumenti sono in `item-icons/`; quelle delle Ball sono in `ball-
 pokemon-icons/
 ball-icons/
 item-icons/
+ui-icons/        (icone dell'interfaccia, senza voci nei JSON: per esempio x.png)
+badge-icons/     (medaglie di palestra, senza voci nei JSON; presente solo quando ci sono i file)
 pokedex-frame-1.png
 pokedex-frame-2.png
 ```

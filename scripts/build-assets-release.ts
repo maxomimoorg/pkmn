@@ -7,6 +7,7 @@
  * CI provides GITHUB_REPOSITORY and RELEASE_TAG so manifest URLs are absolute.
  */
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -84,6 +85,12 @@ async function buildAssetsArchive(pokemon: PokemonIndex, items: ItemsDocument) {
   const archive: Zippable = {};
   for (const directory of ["pokemon-icons", "ball-icons", "item-icons"]) {
     await collectDirectory(join(publicRoot, directory), publicRoot, archive);
+  }
+  // Graphics-only folders with no catalog entries (UI icons, gym badges): packed when present.
+  for (const directory of ["ui-icons", "badge-icons"]) {
+    if (existsSync(join(publicRoot, directory))) {
+      await collectDirectory(join(publicRoot, directory), publicRoot, archive);
+    }
   }
   for (const frame of ["pokedex-frame-1.png", "pokedex-frame-2.png"]) {
     archive[frame] = [await readFile(join(publicRoot, frame)), { level: 0, mtime: MTIME }];

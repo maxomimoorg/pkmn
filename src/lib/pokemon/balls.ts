@@ -1,6 +1,6 @@
 import { DEFAULT_ASSETS, assetUrl } from './assets';
 import type { BallEntry, PokemonEntry, PlayerInventory, RarityTier } from './types';
-import { ITEM_TIER_SHARES_PERCENT, ITEM_EVOLUTIONS } from './items';
+import { tierSharesFor, ITEM_EVOLUTIONS } from './items';
 
 type RawBall = [string, string, string, BallEntry['category'], RarityTier, number, string];
 const RAW: RawBall[] = [
@@ -43,9 +43,11 @@ const RAW: RawBall[] = [
  ['lajet-ball','Jet Ball','Jet Ball','hisui','ultra-rare',76,'Volante · ×4'],
  ['laorigin-ball','Origin Ball','Origin Ball','hisui','ultra-rare',98,'Dialga / Palkia · ×10'],
 ];
+/** Ball shares: only the tiers balls use (no legendary), so ball drop rates still sum to 100. */
+export const BALL_TIER_SHARES_PERCENT = tierSharesFor(RAW.map(r=>r[4]));
 export const BALLS: BallEntry[] = RAW.map(([id,name,displayNameIt,category,rarityTier,rarityScore,affinity]) => ({
  kind:'ball',id,name,displayNameIt,category,rarityTier,rarityScore,affinity,file:`${id}.png`,
- dropRatePercent:(ITEM_TIER_SHARES_PERCENT[rarityTier] ?? 0)/RAW.filter(r=>r[4]===rarityTier).length,
+ dropRatePercent:(BALL_TIER_SHARES_PERCENT[rarityTier] ?? 0)/RAW.filter(r=>r[4]===rarityTier).length,
 }));
 export const BALL_ICON_BASE_URL = DEFAULT_ASSETS.balls;
 export const ballIconUrl = (e: Pick<BallEntry,'file'>, base=BALL_ICON_BASE_URL) => assetUrl(base, e.file);

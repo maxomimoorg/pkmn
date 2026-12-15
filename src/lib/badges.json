@@ -1,0 +1,410 @@
+[
+  {
+    "id": "kanto-boulder",
+    "name": "Medaglia Sasso",
+    "region": "kanto",
+    "src": "/badge-icons/kanto-boulder.png"
+  },
+  {
+    "id": "kanto-cascade",
+    "name": "Medaglia Cascata",
+    "region": "kanto",
+    "src": "/badge-icons/kanto-cascade.png"
+  },
+  {
+    "id": "kanto-thunder",
+    "name": "Medaglia Tuono",
+    "region": "kanto",
+    "src": "/badge-icons/kanto-thunder.png"
+  },
+  {
+    "id": "kanto-rainbow",
+    "name": "Medaglia Arcobaleno",
+    "region": "kanto",
+    "src": "/badge-icons/kanto-rainbow.png"
+  },
+  {
+    "id": "kanto-soul",
+    "name": "Medaglia Anima",
+    "region": "kanto",
+    "src": "/badge-icons/kanto-soul.png"
+  },
+  {
+    "id": "kanto-marsh",
+    "name": "Medaglia Palude",
+    "region": "kanto",
+    "src": "/badge-icons/kanto-marsh.png"
+  },
+  {
+    "id": "kanto-volcano",
+    "name": "Medaglia Vulcano",
+    "region": "kanto",
+    "src": "/badge-icons/kanto-volcano.png"
+  },
+  {
+    "id": "kanto-earth",
+    "name": "Medaglia Terra",
+    "region": "kanto",
+    "src": "/badge-icons/kanto-earth.png"
+  },
+  {
+    "id": "johto-zephyr",
+    "name": "Medaglia Zefiro",
+    "region": "johto",
+    "src": "/badge-icons/johto-zephyr.png"
+  },
+  {
+    "id": "johto-hive",
+    "name": "Medaglia Alveare",
+    "region": "johto",
+    "src": "/badge-icons/johto-hive.png"
+  },
+  {
+    "id": "johto-plain",
+    "name": "Medaglia Piana",
+    "region": "johto",
+    "src": "/badge-icons/johto-plain.png"
+  },
+  {
+    "id": "johto-fog",
+    "name": "Medaglia Nebbia",
+    "region": "johto",
+    "src": "/badge-icons/johto-fog.png"
+  },
+  {
+    "id": "johto-storm",
+    "name": "Medaglia Tempesta",
+    "region": "johto",
+    "src": "/badge-icons/johto-storm.png"
+  },
+  {
+    "id": "johto-mineral",
+    "name": "Medaglia Minerale",
+    "region": "johto",
+    "src": "/badge-icons/johto-mineral.png"
+  },
+  {
+    "id": "johto-glacier",
+    "name": "Medaglia Gelo",
+    "region": "johto",
+    "src": "/badge-icons/johto-glacier.png"
+  },
+  {
+    "id": "johto-rising",
+    "name": "Medaglia Levante",
+    "region": "johto",
+    "src": "/badge-icons/johto-rising.png"
+  },
+  {
+    "id": "hoenn-stone",
+    "name": "Medaglia Pietra",
+    "region": "hoenn",
+    "src": "/badge-icons/hoenn-stone.png"
+  },
+  {
+    "id": "hoenn-knuckle",
+    "name": "Medaglia Pugno",
+    "region": "hoenn",
+    "src": "/badge-icons/hoenn-knuckle.png"
+  },
+  {
+    "id": "hoenn-dynamo",
+    "name": "Medaglia Dinamo",
+    "region": "hoenn",
+    "src": "/badge-icons/hoenn-dynamo.png"
+  },
+  {
+    "id": "hoenn-heat",
+    "name": "Medaglia Fiamma",
+    "region": "hoenn",
+    "src": "/badge-icons/hoenn-heat.png"
+  },
+  {
+    "id": "hoenn-balance",
+    "name": "Medaglia Armonia",
+    "region": "hoenn",
+    "src": "/badge-icons/hoenn-balance.png"
+  },
+  {
+    "id": "hoenn-feather",
+    "name": "Medaglia Piuma",
+    "region": "hoenn",
+    "src": "/badge-icons/hoenn-feather.png"
+  },
+  {
+    "id": "hoenn-mind",
+    "name": "Medaglia Mente",
+    "region": "hoenn",
+    "src": "/badge-icons/hoenn-mind.png"
+  },
+  {
+    "id": "hoenn-rain",
+    "name": "Medaglia Pioggia",
+    "region": "hoenn",
+    "src": "/badge-icons/hoenn-rain.png"
+  },
+  {
+    "id": "sinnoh-coal",
+    "name": "Medaglia Carbone",
+    "region": "sinnoh",
+    "src": "/badge-icons/sinnoh-coal.png"
+  },
+  {
+    "id": "sinnoh-forest",
+    "name": "Medaglia Bosco",
+    "region": "sinnoh",
+    "src": "/badge-icons/sinnoh-forest.png"
+  },
+  {
+    "id": "sinnoh-cobble",
+    "name": "Medaglia Ciottolo",
+    "region": "sinnoh",
+    "src": "/badge-icons/sinnoh-cobble.png"
+  },
+  {
+    "id": "sinnoh-fen",
+    "name": "Medaglia Acquitrino",
+    "region": "sinnoh",
+    "src": "/badge-icons/sinnoh-fen.png"
+  },
+  {
+    "id": "sinnoh-relic",
+    "name": "Medaglia Vestigia",
+    "region": "sinnoh",
+    "src": "/badge-icons/sinnoh-relic.png"
+  },
+  {
+    "id": "sinnoh-mine",
+    "name": "Medaglia Cava",
+    "region": "sinnoh",
+    "src": "/badge-icons/sinnoh-mine.png"
+  },
+  {
+    "id": "sinnoh-icicle",
+    "name": "Medaglia Ghiacciolo",
+    "region": "sinnoh",
+    "src": "/badge-icons/sinnoh-icicle.png"
+  },
+  {
+    "id": "sinnoh-beacon",
+    "name": "Medaglia Faro",
+    "region": "sinnoh",
+    "src": "/badge-icons/sinnoh-beacon.png"
+  },
+  {
+    "id": "unova-trio",
+    "name": "Medaglia Tris",
+    "region": "unova",
+    "src": "/badge-icons/unova-trio.png"
+  },
+  {
+    "id": "unova-basic",
+    "name": "Medaglia Base",
+    "region": "unova",
+    "src": "/badge-icons/unova-basic.png"
+  },
+  {
+    "id": "unova-insect",
+    "name": "Medaglia Scarabeo",
+    "region": "unova",
+    "src": "/badge-icons/unova-insect.png"
+  },
+  {
+    "id": "unova-bolt",
+    "name": "Medaglia Volt",
+    "region": "unova",
+    "src": "/badge-icons/unova-bolt.png"
+  },
+  {
+    "id": "unova-quake",
+    "name": "Medaglia Sisma",
+    "region": "unova",
+    "src": "/badge-icons/unova-quake.png"
+  },
+  {
+    "id": "unova-jet",
+    "name": "Medaglia Jet",
+    "region": "unova",
+    "src": "/badge-icons/unova-jet.png"
+  },
+  {
+    "id": "unova-freeze",
+    "name": "Medaglia Stalattite",
+    "region": "unova",
+    "src": "/badge-icons/unova-freeze.png"
+  },
+  {
+    "id": "unova-legend",
+    "name": "Medaglia Leggenda",
+    "region": "unova",
+    "src": "/badge-icons/unova-legend.png"
+  },
+  {
+    "id": "unova-toxic",
+    "name": "Medaglia Arsenico",
+    "region": "unova",
+    "src": "/badge-icons/unova-toxic.png"
+  },
+  {
+    "id": "unova-wave",
+    "name": "Medaglia Onda",
+    "region": "unova",
+    "src": "/badge-icons/unova-wave.png"
+  },
+  {
+    "id": "kalos-bug",
+    "name": "Medaglia Insetto",
+    "region": "kalos",
+    "src": "/badge-icons/kalos-bug.png"
+  },
+  {
+    "id": "kalos-cliff",
+    "name": "Medaglia Rupe",
+    "region": "kalos",
+    "src": "/badge-icons/kalos-cliff.png"
+  },
+  {
+    "id": "kalos-rumble",
+    "name": "Medaglia Lotta",
+    "region": "kalos",
+    "src": "/badge-icons/kalos-rumble.png"
+  },
+  {
+    "id": "kalos-plant",
+    "name": "Medaglia Pianta",
+    "region": "kalos",
+    "src": "/badge-icons/kalos-plant.png"
+  },
+  {
+    "id": "kalos-voltage",
+    "name": "Medaglia Voltaggio",
+    "region": "kalos",
+    "src": "/badge-icons/kalos-voltage.png"
+  },
+  {
+    "id": "kalos-fairy",
+    "name": "Medaglia Folletto",
+    "region": "kalos",
+    "src": "/badge-icons/kalos-fairy.png"
+  },
+  {
+    "id": "kalos-psychic",
+    "name": "Medaglia Psico",
+    "region": "kalos",
+    "src": "/badge-icons/kalos-psychic.png"
+  },
+  {
+    "id": "kalos-iceberg",
+    "name": "Medaglia Iceberg",
+    "region": "kalos",
+    "src": "/badge-icons/kalos-iceberg.png"
+  },
+  {
+    "id": "galar-grass",
+    "name": "Medaglia Erba",
+    "region": "galar",
+    "src": "/badge-icons/galar-grass.png"
+  },
+  {
+    "id": "galar-water",
+    "name": "Medaglia Acqua",
+    "region": "galar",
+    "src": "/badge-icons/galar-water.png"
+  },
+  {
+    "id": "galar-fire",
+    "name": "Medaglia Fuoco",
+    "region": "galar",
+    "src": "/badge-icons/galar-fire.png"
+  },
+  {
+    "id": "galar-fighting",
+    "name": "Medaglia Lotta",
+    "region": "galar",
+    "src": "/badge-icons/galar-fighting.png"
+  },
+  {
+    "id": "galar-fairy",
+    "name": "Medaglia Folletto",
+    "region": "galar",
+    "src": "/badge-icons/galar-fairy.png"
+  },
+  {
+    "id": "galar-rock",
+    "name": "Medaglia Roccia",
+    "region": "galar",
+    "src": "/badge-icons/galar-rock.png"
+  },
+  {
+    "id": "galar-dark",
+    "name": "Medaglia Buio",
+    "region": "galar",
+    "src": "/badge-icons/galar-dark.png"
+  },
+  {
+    "id": "galar-dragon",
+    "name": "Medaglia Drago",
+    "region": "galar",
+    "src": "/badge-icons/galar-dragon.png"
+  },
+  {
+    "id": "galar-ghost",
+    "name": "Medaglia Spettro",
+    "region": "galar",
+    "src": "/badge-icons/galar-ghost.png"
+  },
+  {
+    "id": "galar-ice",
+    "name": "Medaglia Ghiaccio",
+    "region": "galar",
+    "src": "/badge-icons/galar-ice.png"
+  },
+  {
+    "id": "paldea-bug",
+    "name": "Medaglia Coleottero",
+    "region": "paldea",
+    "src": "/badge-icons/paldea-bug.png"
+  },
+  {
+    "id": "paldea-grass",
+    "name": "Medaglia Erba",
+    "region": "paldea",
+    "src": "/badge-icons/paldea-grass.png"
+  },
+  {
+    "id": "paldea-electric",
+    "name": "Medaglia Elettro",
+    "region": "paldea",
+    "src": "/badge-icons/paldea-electric.png"
+  },
+  {
+    "id": "paldea-water",
+    "name": "Medaglia Acqua",
+    "region": "paldea",
+    "src": "/badge-icons/paldea-water.png"
+  },
+  {
+    "id": "paldea-normal",
+    "name": "Medaglia Normale",
+    "region": "paldea",
+    "src": "/badge-icons/paldea-normal.png"
+  },
+  {
+    "id": "paldea-ghost",
+    "name": "Medaglia Spettro",
+    "region": "paldea",
+    "src": "/badge-icons/paldea-ghost.png"
+  },
+  {
+    "id": "paldea-psychic",
+    "name": "Medaglia Psico",
+    "region": "paldea",
+    "src": "/badge-icons/paldea-psychic.png"
+  },
+  {
+    "id": "paldea-ice",
+    "name": "Medaglia Ghiaccio",
+    "region": "paldea",
+    "src": "/badge-icons/paldea-ice.png"
+  }
+]

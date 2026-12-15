@@ -95,7 +95,7 @@ export interface ItemEntry {
   displayNameIt: string;
   category: ItemCategory;
   file: string;
-  /** Items only use common…ultra-rare. */
+  /** Items use common…ultra-rare, plus legendary for Ash's Cap. */
   rarityTier: RarityTier;
   /** 1–100. */
   rarityScore: number;
